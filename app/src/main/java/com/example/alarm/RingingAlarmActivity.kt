@@ -2,6 +2,7 @@ package com.example.alarm
 
 import android.app.KeyguardManager
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Bundle
@@ -27,9 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AlarmOn
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Snooze
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -48,6 +47,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -55,9 +56,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -68,8 +71,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.unit.sp
@@ -77,6 +78,7 @@ import com.example.MainActivity
 import com.example.R
 import com.example.audio.AlarmAudioPlayer
 import com.example.data.AlarmItem
+import com.example.data.CustomThemeConfig
 import com.example.data.FajrAlarmRepository
 import com.example.data.FajrDatabase
 import com.example.data.LanguagePref
@@ -84,7 +86,10 @@ import com.example.data.ThemeModePref
 import com.example.missions.MissionRunnerScreen
 import com.example.quran.AdhkarRepository
 import com.example.quran.DailyQuranRepository
+import com.example.ui.theme.AppIcons
 import com.example.ui.theme.FajrAlarmTheme
+import com.example.ui.theme.LocalHeroPalette
+import com.example.util.LocalizedActivityContextWrapper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -93,6 +98,8 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.sin
 
 class RingingAlarmActivity : ComponentActivity() {
 
@@ -123,7 +130,8 @@ class RingingAlarmActivity : ComponentActivity() {
             var completedStreak by remember { mutableIntStateOf(1) }
             var completedBestStreak by remember { mutableIntStateOf(1) }
             var completedSeconds by remember { mutableIntStateOf(0) }
-            var isArabic by remember { mutableStateOf(Locale.getDefault().language == "ar") }
+            var languagePref by remember { mutableStateOf(LanguagePref.SYSTEM) }
+            var customTheme by remember { mutableStateOf(CustomThemeConfig()) }
             var darkTheme by remember { mutableStateOf(true) }
             var wallpaperPath by remember { mutableStateOf<String?>(null) }
 
@@ -135,22 +143,15 @@ class RingingAlarmActivity : ComponentActivity() {
             LaunchedEffect(alarmId) {
                 val (prefs, loaded, loadedPhrases) = withContext(Dispatchers.IO) {
                     val p = repo.prefs.getSnapshot()
-                    val ar = when (p.language) {
-                        LanguagePref.AR -> true
-                        LanguagePref.EN -> false
-                        LanguagePref.SYSTEM -> Locale.getDefault().language == "ar"
-                    }
+                    val ar = p.language.isArabicEffective()
                     val loadedAlarm = if (alarmId.isNotBlank()) {
                         FajrDatabase.getInstance(applicationContext).fajrDao().getAlarmById(alarmId)?.toDomain()
                     } else null
                     val ph = repo.getTypingPhrases(ar)
                     Triple(p, loadedAlarm, ph)
                 }
-                isArabic = when (prefs.language) {
-                    LanguagePref.AR -> true
-                    LanguagePref.EN -> false
-                    LanguagePref.SYSTEM -> Locale.getDefault().language == "ar"
-                }
+                languagePref = prefs.language
+                customTheme = prefs.customTheme
                 darkTheme = when (prefs.themeMode) {
                     ThemeModePref.DARK -> true
                     ThemeModePref.LIGHT -> false
@@ -161,10 +162,32 @@ class RingingAlarmActivity : ComponentActivity() {
                 phrases = loadedPhrases
             }
 
+            val baseContext = LocalContext.current
+            val resolvedLocale = remember(languagePref) { languagePref.resolveLocale() }
+            val localizedConfig = remember(baseContext, resolvedLocale) {
+                Configuration(baseContext.resources.configuration).apply {
+                    setLocale(resolvedLocale)
+                    setLayoutDirection(resolvedLocale)
+                }
+            }
+            val localizedContext = remember(baseContext, localizedConfig) {
+                LocalizedActivityContextWrapper(baseContext, localizedConfig)
+            }
+            val isArabic = languagePref.isArabicEffective()
+            val isRtl = languagePref.isRtlEffective()
+            val usesArabicFont = languagePref.usesArabicScriptFont()
+
             CompositionLocalProvider(
-                LocalLayoutDirection provides if (isArabic) LayoutDirection.Rtl else LayoutDirection.Ltr
+                LocalContext provides localizedContext,
+                LocalConfiguration provides localizedConfig,
+                LocalResources provides localizedContext.resources,
+                LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
             ) {
-                FajrAlarmTheme(darkTheme = darkTheme, isArabic = isArabic) {
+                FajrAlarmTheme(
+                    darkTheme = darkTheme,
+                    isArabic = usesArabicFont,
+                    customTheme = customTheme
+                ) {
                     Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
                         fun completeAlarmDismissal(usedEscape: Boolean) {
                             allowExit = true
@@ -382,6 +405,7 @@ private fun RingingHeroView(
         }
     }
 
+    val hero = LocalHeroPalette.current
     Box(modifier = Modifier.fillMaxSize()) {
         val loadedWallpaper = wallpaperBitmap
         if (loadedWallpaper != null) {
@@ -391,27 +415,60 @@ private fun RingingHeroView(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-        } else {
-            Image(
-                painter = painterResource(R.drawable.dawn_horizon_art_1798117746387),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.Black.copy(alpha = 0.45f),
-                            Color.Black.copy(alpha = 0.65f)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Black.copy(alpha = 0.45f),
+                                Color.Black.copy(alpha = 0.65f)
+                            )
                         )
                     )
-                )
-        )
+            )
+        } else {
+            // Instant zero-KB GPU Islamic Dawn gradient adapting to user's custom theme
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(hero.start, hero.mid, hero.end)
+                        )
+                    )
+                    .drawWithCache {
+                        val haloCenter = Offset(size.width * 0.5f, size.height * 0.28f)
+                        val r = size.minDimension * 0.46f
+                        val haloBrush = Brush.radialGradient(
+                            colors = listOf(hero.accent.copy(alpha = 0.24f), Color.Transparent),
+                            center = haloCenter,
+                            radius = r * 1.55f
+                        )
+                        val outerColor = hero.accent.copy(alpha = 0.16f)
+                        val innerColor = hero.accent.copy(alpha = 0.09f)
+                        val rayColor = hero.accent.copy(alpha = 0.10f)
+                        val outerStroke = Stroke(width = 1.4.dp.toPx())
+                        val innerStroke = Stroke(width = 1.dp.toPx())
+                        val rayStrokeWidth = 1.dp.toPx()
+                        val rays = List(8) { k ->
+                            val rad = Math.toRadians(k * 45.0)
+                            Offset(
+                                haloCenter.x + (r * cos(rad)).toFloat(),
+                                haloCenter.y + (r * sin(rad)).toFloat()
+                            )
+                        }
+                        onDrawBehind {
+                            drawCircle(brush = haloBrush, radius = r * 1.55f, center = haloCenter)
+                            drawCircle(color = outerColor, radius = r, center = haloCenter, style = outerStroke)
+                            drawCircle(color = innerColor, radius = r * 0.68f, center = haloCenter, style = innerStroke)
+                            rays.forEach { end ->
+                                drawLine(color = rayColor, start = haloCenter, end = end, strokeWidth = rayStrokeWidth)
+                            }
+                        }
+                    }
+            )
+        }
 
         Column(
             modifier = Modifier
@@ -452,7 +509,7 @@ private fun RingingHeroView(
                         .height(60.dp)
                         .testTag("ringing_start_mission_button")
                 ) {
-                    Icon(Icons.Default.AlarmOn, contentDescription = null, modifier = Modifier.size(22.dp))
+                    Icon(AppIcons.AlarmOn, contentDescription = null, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(
                         text = stringResource(R.string.ringing_start_mission),
@@ -470,7 +527,7 @@ private fun RingingHeroView(
                             .height(52.dp)
                             .testTag("ringing_snooze_button")
                     ) {
-                        Icon(Icons.Default.Snooze, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(AppIcons.Snooze, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.ringing_snooze, snoozeRemaining))
                     }
@@ -620,7 +677,7 @@ private fun MorningBriefingView(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            Icons.Default.LocalFireDepartment,
+                            AppIcons.LocalFireDepartment,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(30.dp)
@@ -723,7 +780,7 @@ private fun MorningBriefingView(
                 .height(54.dp)
                 .testTag("morning_briefing_open_app_btn")
         ) {
-            Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(AppIcons.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.morning_briefing_open_app), style = MaterialTheme.typography.titleMedium)
         }

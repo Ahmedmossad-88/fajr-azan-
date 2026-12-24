@@ -23,10 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -72,6 +69,7 @@ import com.example.data.MissionType
 import com.example.missions.PhotoReferenceCaptureDialog
 import com.example.missions.PhotoSimilarityMatcher
 import com.example.missions.missionTitle
+import com.example.ui.theme.AppIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -408,7 +406,7 @@ fun AlarmEditorSheet(
                                                 .height(48.dp)
                                                 .testTag("editor_photo_capture_btn")
                                         ) {
-                                            Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Icon(AppIcons.PhotoCamera, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(6.dp))
                                             Text(stringResource(R.string.mission_photo_take_target), maxLines = 1)
                                         }
@@ -422,7 +420,7 @@ fun AlarmEditorSheet(
                                                 .height(48.dp)
                                                 .testTag("editor_photo_gallery_btn")
                                         ) {
-                                            Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Icon(AppIcons.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(4.dp))
                                             Text(stringResource(R.string.mission_photo_pick_gallery))
                                         }
@@ -488,7 +486,7 @@ fun AlarmEditorSheet(
                         Text(stringResource(R.string.snooze_limit_label), style = MaterialTheme.typography.bodyMedium)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = { if (snoozeLimit > 0) snoozeLimit-- }) {
-                                Icon(Icons.Default.Remove, contentDescription = "Decrease snooze")
+                                Icon(AppIcons.Remove, contentDescription = "Decrease snooze")
                             }
                             Text(
                                 text = if (snoozeLimit == 0) stringResource(R.string.snooze_none) else "$snoozeLimit",

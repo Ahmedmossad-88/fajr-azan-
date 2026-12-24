@@ -24,15 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
-import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DirectionsWalk
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Keyboard
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -74,6 +66,7 @@ import com.example.R
 import com.example.data.MissionConfig
 import com.example.data.MissionDifficulty
 import com.example.data.MissionType
+import com.example.ui.theme.AppIcons
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
@@ -160,7 +153,7 @@ fun MissionRunnerScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        Icons.Default.WarningAmber,
+                        AppIcons.WarningAmber,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.size(18.dp)
@@ -304,7 +297,7 @@ fun MissionRunnerScreen(
                         .widthIn(max = 560.dp)
                         .testTag("timed_emergency_shutdown_open_btn")
                 ) {
-                    Icon(Icons.Default.WarningAmber, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(AppIcons.WarningAmber, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.emergency_shutdown_ready))
                 }
@@ -323,7 +316,7 @@ fun MissionRunnerScreen(
                     modifier = Modifier.testTag("emergency_escape_toggle")
                 ) {
                     Icon(
-                        imageVector = Icons.Default.WarningAmber,
+                        imageVector = AppIcons.WarningAmber,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -366,7 +359,7 @@ private fun EmergencyShutdownPhraseView(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Icon(
-            Icons.Default.WarningAmber,
+            AppIcons.WarningAmber,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.error,
             modifier = Modifier.size(40.dp)
@@ -551,7 +544,7 @@ private fun MathMissionView(
                 modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(Icons.Default.Calculate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(AppIcons.Calculate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = titleOverride ?: stringResource(R.string.mission_math_instruction, idx + 1, problems.size),
@@ -608,7 +601,7 @@ private fun MathMissionView(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 if (key == "⌫") {
-                                    Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Backspace")
+                                    Icon(AppIcons.Backspace, contentDescription = "Backspace")
                                 } else {
                                     Text(key, style = MaterialTheme.typography.titleLarge)
                                 }
@@ -659,7 +652,7 @@ private fun ShakeMissionView(
     }
 
     MotionProgressCard(
-        icon = Icons.Default.PhoneAndroid,
+        icon = AppIcons.PhoneAndroid,
         instruction = stringResource(R.string.mission_shake_instruction),
         current = count,
         target = targetCount,
@@ -695,7 +688,7 @@ private fun SquatMissionView(
     }
 
     MotionProgressCard(
-        icon = Icons.Default.FitnessCenter,
+        icon = AppIcons.FitnessCenter,
         instruction = stringResource(R.string.mission_squat_instruction),
         current = count,
         target = targetCount,
@@ -731,7 +724,7 @@ private fun WalkMissionView(
     }
 
     MotionProgressCard(
-        icon = Icons.Default.DirectionsWalk,
+        icon = AppIcons.DirectionsWalk,
         instruction = stringResource(R.string.mission_walk_instruction),
         current = count,
         target = targetCount,
@@ -868,7 +861,7 @@ private fun MemoryMissionView(
     }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Icon(Icons.Default.GridView, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Icon(AppIcons.GridView, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(6.dp))
         Text(
             text = if (showingPattern) stringResource(R.string.mission_memory_watch)
@@ -967,7 +960,7 @@ private fun TypingMissionView(
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(Icons.Default.Keyboard, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Icon(AppIcons.Keyboard, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(6.dp))
         Text(
             text = stringResource(R.string.mission_typing_instruction),

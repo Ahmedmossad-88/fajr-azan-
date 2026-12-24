@@ -281,3 +281,46 @@ test("fajr_leaderboard: owner can sync streak & punctuality scores, friends can 
   await assertSucceeds(aliceDb.doc("fajr_leaderboard/alice").delete());
 });
 
+function validPrayerDayLog(overrides = {}) {
+  const now = new Date(Date.now() - 1000);
+  return {
+    fajrStatus: "ON_TIME",
+    dhuhrStatus: "ON_TIME",
+    asrStatus: "LATE",
+    maghribStatus: "PENDING",
+    ishaStatus: "PENDING",
+    sunnahMask: 5,
+    quranWirdDone: true,
+    quranPagesRead: 4,
+    updatedAt: now,
+    ...overrides
+  };
+}
+
+test("prayer_logs: owner can read/write daily prayer logs, invalid dates/bounds and cross-user access rejected", async () => {
+  const anonDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext("alice").firestore();
+  const bobDb = testEnv.authenticatedContext("bob").firestore();
+
+  await assertFails(anonDb.doc("users/alice/prayer_logs/2026-12-24").set(validPrayerDayLog()));
+  await assertSucceeds(aliceDb.doc("users/alice/prayer_logs/2026-12-24").set(validPrayerDayLog()));
+  await assertSucceeds(aliceDb.collection("users/alice/prayer_logs").limit(90).get());
+
+  // Cross-user isolation
+  await assertFails(bobDb.doc("users/alice/prayer_logs/2026-12-24").get());
+  await assertFails(bobDb.doc("users/alice/prayer_logs/2026-12-24").set(validPrayerDayLog()));
+
+  // Invalid date key, status enum, sunnah mask, quran pages, extra fields rejected
+  await assertFails(aliceDb.doc("users/alice/prayer_logs/bad-date").set(validPrayerDayLog()));
+  await assertFails(aliceDb.doc("users/alice/prayer_logs/2026-12-24").set(validPrayerDayLog({ fajrStatus: "INVALID" })));
+  await assertFails(aliceDb.doc("users/alice/prayer_logs/2026-12-24").set(validPrayerDayLog({ sunnahMask: 99 })));
+  await assertFails(aliceDb.doc("users/alice/prayer_logs/2026-12-24").set(validPrayerDayLog({ quranPagesRead: 700 })));
+  await assertFails(aliceDb.doc("users/alice/prayer_logs/2026-12-24").set(validPrayerDayLog({ extraField: true })));
+
+  // Expanded 10-language profile sync succeeds
+  await assertSucceeds(aliceDb.doc("users/alice").set(validProfile("alice", { languageCode: "TR" })));
+  await assertSucceeds(aliceDb.doc("users/alice").update({ languageCode: "UR", updatedAt: new Date(Date.now() - 500) }));
+  await assertFails(aliceDb.doc("users/alice").update({ languageCode: "XX", updatedAt: new Date(Date.now() - 500) }));
+});
+
+

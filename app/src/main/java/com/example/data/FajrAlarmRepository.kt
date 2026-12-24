@@ -36,6 +36,9 @@ class FajrAlarmRepository(
     val wallpapersFlow: Flow<List<WallpaperMetaItem>> by lazy {
         dao.observeWallpapers().map { list -> list.map { it.toDomain() } }
     }
+    val prayerLogsFlow: Flow<List<PrayerDayLog>> by lazy {
+        dao.observePrayerLogs().map { list -> list.map { it.toDomain() } }
+    }
 
     suspend fun saveAlarm(alarm: AlarmItem): Result<AlarmItem> {
         val id = alarm.id.ifBlank { "alm_${UUID.randomUUID().toString().replace("-", "").take(16)}" }
@@ -104,8 +107,19 @@ class FajrAlarmRepository(
             snoozeCount = snoozeCount,
             wakeTimeLabel = scheduledTimeLabel
         )
+        val latestPrefs = prefs.getSnapshot()
+        if (latestPrefs.autoMarkFajrOnWake) {
+            val todayKey = PrayerDayLog.dateKeyFor()
+            val existingLog = dao.getPrayerLogByDate(todayKey)?.toDomain() ?: PrayerDayLog(dateKey = todayKey)
+            if (existingLog.fajrStatus == PrayerStatus.PENDING) {
+                val updatedPrayerLog = existingLog.withStatus(PrayerName.FAJR, PrayerStatus.ON_TIME)
+                dao.upsertPrayerLog(PrayerDayLogEntity.fromDomain(updatedPrayerLog))
+                if (Firebase.auth.currentUser != null) {
+                    cloud.upsertPrayerLog(updatedPrayerLog)
+                }
+            }
+        }
         return if (Firebase.auth.currentUser != null) {
-            val latestPrefs = prefs.getSnapshot()
             val displayName = Firebase.auth.currentUser?.displayName ?: "Fajr User"
             val profileRes = cloud.upsertUserProfile(latestPrefs, displayName)
             val logRes = cloud.addWakeLog(log)
@@ -116,6 +130,46 @@ class FajrAlarmRepository(
         } else {
             Result.success(Unit)
         }
+    }
+
+    suspend fun setPrayerStatus(dateKey: String, prayer: PrayerName, status: PrayerStatus): Result<PrayerDayLog> {
+        val current = dao.getPrayerLogByDate(dateKey)?.toDomain() ?: PrayerDayLog(dateKey = dateKey)
+        val updated = current.withStatus(prayer, status)
+        dao.upsertPrayerLog(PrayerDayLogEntity.fromDomain(updated))
+        if (Firebase.auth.currentUser != null) {
+            cloud.upsertPrayerLog(updated)
+        }
+        return Result.success(updated)
+    }
+
+    suspend fun cyclePrayerStatus(dateKey: String, prayer: PrayerName): Result<PrayerDayLog> {
+        val current = dao.getPrayerLogByDate(dateKey)?.toDomain() ?: PrayerDayLog(dateKey = dateKey)
+        val next = current.statusFor(prayer).nextCycle()
+        return setPrayerStatus(dateKey, prayer, next)
+    }
+
+    suspend fun toggleSunnah(dateKey: String, habit: SunnahHabit): Result<PrayerDayLog> {
+        val current = dao.getPrayerLogByDate(dateKey)?.toDomain() ?: PrayerDayLog(dateKey = dateKey)
+        val updated = current.toggleSunnah(habit)
+        dao.upsertPrayerLog(PrayerDayLogEntity.fromDomain(updated))
+        if (Firebase.auth.currentUser != null) {
+            cloud.upsertPrayerLog(updated)
+        }
+        return Result.success(updated)
+    }
+
+    suspend fun updateQuranWird(dateKey: String, done: Boolean, pagesRead: Int): Result<PrayerDayLog> {
+        val current = dao.getPrayerLogByDate(dateKey)?.toDomain() ?: PrayerDayLog(dateKey = dateKey)
+        val updated = current.copy(
+            quranWirdDone = done,
+            quranPagesRead = pagesRead.coerceIn(0, 604),
+            updatedAtMillis = System.currentTimeMillis()
+        )
+        dao.upsertPrayerLog(PrayerDayLogEntity.fromDomain(updated))
+        if (Firebase.auth.currentUser != null) {
+            cloud.upsertPrayerLog(updated)
+        }
+        return Result.success(updated)
     }
 
     suspend fun toggleFavoriteSound(sound: SoundEntry, currentlyFavorite: Boolean): Result<Unit> {
@@ -195,6 +249,30 @@ class FajrAlarmRepository(
             }
             val localAlarms = dao.getAllAlarms().map { it.toDomain() }
             localAlarms.forEach { cloud.upsertAlarm(it) }
+            val localLogs = dao.getAllPrayerLogs().map { it.toDomain() }
+            val remoteLogs = cloud.fetchPrayerLogs().getOrDefault(emptyList())
+            val localByDate = localLogs.associateBy { it.dateKey }
+            val remoteByDate = remoteLogs.associateBy { it.dateKey }
+            val mergedDates = (localByDate.keys + remoteByDate.keys)
+            val toSaveLocal = mutableListOf<PrayerDayLogEntity>()
+            mergedDates.forEach { dateKey ->
+                val loc = localByDate[dateKey]
+                val rem = remoteByDate[dateKey]
+                when {
+                    loc != null && rem == null -> cloud.upsertPrayerLog(loc)
+                    loc == null && rem != null -> toSaveLocal += PrayerDayLogEntity.fromDomain(rem)
+                    loc != null && rem != null -> {
+                        if (rem.updatedAtMillis > loc.updatedAtMillis) {
+                            toSaveLocal += PrayerDayLogEntity.fromDomain(rem)
+                        } else if (loc.updatedAtMillis > rem.updatedAtMillis) {
+                            cloud.upsertPrayerLog(loc)
+                        }
+                    }
+                }
+            }
+            if (toSaveLocal.isNotEmpty()) {
+                dao.upsertPrayerLogs(toSaveLocal)
+            }
             val updatedPrefs = prefs.getSnapshot()
             if (updatedPrefs.leaderboardOptIn) {
                 cloud.upsertLeaderboardEntry(updatedPrefs, user.displayName)

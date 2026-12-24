@@ -300,7 +300,180 @@ data class FirestoreCatalogSound(
 )
 
 enum class ThemeModePref { SYSTEM, LIGHT, DARK }
-enum class LanguagePref { SYSTEM, EN, AR }
+
+enum class LanguagePref(
+    val isoTag: String,
+    val nativeLabel: String,
+    val rtl: Boolean
+) {
+    SYSTEM("", "System", false),
+    AR("ar", "العربية", true),
+    EN("en", "English", false),
+    FR("fr", "Français", false),
+    TR("tr", "Türkçe", false),
+    UR("ur", "اردو", true),
+    ID("id", "Bahasa Indonesia", false),
+    MS("ms", "Bahasa Melayu", false),
+    DE("de", "Deutsch", false),
+    ES("es", "Español", false),
+    BN("bn", "বাংলা", false);
+
+    fun resolveLocale(): Locale = when (this) {
+        SYSTEM -> Locale.getDefault()
+        ID -> Locale("in") // Android legacy resource qualifier for Indonesian
+        else -> Locale(isoTag)
+    }
+
+    fun isRtlEffective(): Boolean = when (this) {
+        SYSTEM -> {
+            val lang = Locale.getDefault().language.lowercase(Locale.US)
+            lang == "ar" || lang == "ur" || lang == "fa" || lang == "he"
+        }
+        else -> rtl
+    }
+
+    fun isArabicEffective(): Boolean = when (this) {
+        SYSTEM -> Locale.getDefault().language.lowercase(Locale.US) == "ar"
+        AR -> true
+        else -> false
+    }
+
+    fun usesArabicScriptFont(): Boolean = when (this) {
+        SYSTEM -> {
+            val lang = Locale.getDefault().language.lowercase(Locale.US)
+            lang == "ar" || lang == "ur"
+        }
+        AR, UR -> true
+        else -> false
+    }
+
+    companion object {
+        fun safeValueOf(raw: String?): LanguagePref =
+            entries.firstOrNull { it.name == raw } ?: SYSTEM
+    }
+}
+
+enum class PrayerName {
+    FAJR, DHUHR, ASR, MAGHRIB, ISHA
+}
+
+enum class PrayerStatus {
+    PENDING, ON_TIME, LATE, MISSED;
+
+    fun nextCycle(): PrayerStatus = when (this) {
+        PENDING -> ON_TIME
+        ON_TIME -> LATE
+        LATE -> MISSED
+        MISSED -> PENDING
+    }
+
+    companion object {
+        fun safeValueOf(raw: String?): PrayerStatus =
+            entries.firstOrNull { it.name == raw } ?: PENDING
+    }
+}
+
+enum class SunnahHabit(val bit: Int) {
+    FAJR_SUNNAH(1 shl 0),
+    DUHA(1 shl 1),
+    DHUHR_SUNNAH(1 shl 2),
+    MAGHRIB_SUNNAH(1 shl 3),
+    ISHA_SUNNAH(1 shl 4),
+    WITR(1 shl 5)
+}
+
+@Immutable
+data class PrayerDayLog(
+    val dateKey: String,
+    val fajrStatus: PrayerStatus = PrayerStatus.PENDING,
+    val dhuhrStatus: PrayerStatus = PrayerStatus.PENDING,
+    val asrStatus: PrayerStatus = PrayerStatus.PENDING,
+    val maghribStatus: PrayerStatus = PrayerStatus.PENDING,
+    val ishaStatus: PrayerStatus = PrayerStatus.PENDING,
+    val sunnahMask: Int = 0,
+    val quranWirdDone: Boolean = false,
+    val quranPagesRead: Int = 0,
+    val updatedAtMillis: Long = System.currentTimeMillis()
+) {
+    fun statusFor(prayer: PrayerName): PrayerStatus = when (prayer) {
+        PrayerName.FAJR -> fajrStatus
+        PrayerName.DHUHR -> dhuhrStatus
+        PrayerName.ASR -> asrStatus
+        PrayerName.MAGHRIB -> maghribStatus
+        PrayerName.ISHA -> ishaStatus
+    }
+
+    fun withStatus(prayer: PrayerName, status: PrayerStatus): PrayerDayLog = when (prayer) {
+        PrayerName.FAJR -> copy(fajrStatus = status, updatedAtMillis = System.currentTimeMillis())
+        PrayerName.DHUHR -> copy(dhuhrStatus = status, updatedAtMillis = System.currentTimeMillis())
+        PrayerName.ASR -> copy(asrStatus = status, updatedAtMillis = System.currentTimeMillis())
+        PrayerName.MAGHRIB -> copy(maghribStatus = status, updatedAtMillis = System.currentTimeMillis())
+        PrayerName.ISHA -> copy(ishaStatus = status, updatedAtMillis = System.currentTimeMillis())
+    }
+
+    fun hasSunnah(habit: SunnahHabit): Boolean = (sunnahMask and habit.bit) != 0
+
+    fun toggleSunnah(habit: SunnahHabit): PrayerDayLog = copy(
+        sunnahMask = (sunnahMask xor habit.bit) and 0x3F,
+        updatedAtMillis = System.currentTimeMillis()
+    )
+
+    val allStatuses: List<PrayerStatus>
+        get() = listOf(fajrStatus, dhuhrStatus, asrStatus, maghribStatus, ishaStatus)
+
+    val prayedCount: Int
+        get() = allStatuses.count { it == PrayerStatus.ON_TIME || it == PrayerStatus.LATE }
+
+    val onTimeCount: Int
+        get() = allStatuses.count { it == PrayerStatus.ON_TIME }
+
+    val sunnahCount: Int
+        get() = SunnahHabit.entries.count { hasSunnah(it) }
+
+    companion object {
+        fun dateKeyFor(cal: Calendar = Calendar.getInstance()): String =
+            String.format(
+                Locale.US,
+                "%04d-%02d-%02d",
+                cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH) + 1,
+                cal.get(Calendar.DAY_OF_MONTH)
+            )
+
+        fun dateKeyDaysAgo(daysAgo: Int): String {
+            val cal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -daysAgo) }
+            return dateKeyFor(cal)
+        }
+    }
+}
+
+@Keep
+@IgnoreExtraProperties
+data class FirestorePrayerLogDoc(
+    @DocumentId val dateKey: String = "",
+    val fajrStatus: String = "PENDING",
+    val dhuhrStatus: String = "PENDING",
+    val asrStatus: String = "PENDING",
+    val maghribStatus: String = "PENDING",
+    val ishaStatus: String = "PENDING",
+    val sunnahMask: Long = 0L,
+    val quranWirdDone: Boolean = false,
+    val quranPagesRead: Long = 0L,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+enum class AppPageThemeKey {
+    HOME, TRACKER, QIBLA, QURAN
+}
+
+@Immutable
+data class CustomThemeConfig(
+    val presetId: String = "emerald_gold",
+    val customPrimaryArgb: Int? = null,
+    val customAccentArgb: Int? = null,
+    val customSurfaceTintArgb: Int? = null,
+    val pageAccentOverrides: Map<AppPageThemeKey, Int> = emptyMap()
+)
 
 @Immutable
 data class LeaderboardEntry(
@@ -355,5 +528,7 @@ data class UserPrefs(
     val extraLoudBoost: Boolean = false,
     val spokenGreeting: Boolean = true,
     val onboardingCompleted: Boolean = false,
-    val leaderboardOptIn: Boolean = true
+    val leaderboardOptIn: Boolean = true,
+    val autoMarkFajrOnWake: Boolean = true,
+    val customTheme: CustomThemeConfig = CustomThemeConfig()
 )

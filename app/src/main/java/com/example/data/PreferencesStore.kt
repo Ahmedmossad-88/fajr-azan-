@@ -46,15 +46,36 @@ class PreferencesStore(private val context: Context) {
         private val KEY_SPOKEN_GREETING = booleanPreferencesKey("spoken_greeting")
         private val KEY_ONBOARDING_DONE = booleanPreferencesKey("onboarding_completed")
         private val KEY_LEADERBOARD_OPT_IN = booleanPreferencesKey("leaderboard_opt_in")
+        private val KEY_AUTO_MARK_FAJR = booleanPreferencesKey("auto_mark_fajr_on_wake")
+        private val KEY_THEME_PRESET_ID = stringPreferencesKey("theme_preset_id")
+        private val KEY_CUSTOM_PRIMARY_ARGB = intPreferencesKey("custom_primary_argb")
+        private val KEY_CUSTOM_ACCENT_ARGB = intPreferencesKey("custom_accent_argb")
+        private val KEY_CUSTOM_SURFACE_ARGB = intPreferencesKey("custom_surface_argb")
+        private val KEY_PAGE_COLOR_HOME = intPreferencesKey("page_color_home")
+        private val KEY_PAGE_COLOR_TRACKER = intPreferencesKey("page_color_tracker")
+        private val KEY_PAGE_COLOR_QIBLA = intPreferencesKey("page_color_qibla")
+        private val KEY_PAGE_COLOR_QURAN = intPreferencesKey("page_color_quran")
+
+        private fun keyForPage(page: AppPageThemeKey) = when (page) {
+            AppPageThemeKey.HOME -> KEY_PAGE_COLOR_HOME
+            AppPageThemeKey.TRACKER -> KEY_PAGE_COLOR_TRACKER
+            AppPageThemeKey.QIBLA -> KEY_PAGE_COLOR_QIBLA
+            AppPageThemeKey.QURAN -> KEY_PAGE_COLOR_QURAN
+        }
     }
 
     val prefsFlow: Flow<UserPrefs> = context.dataStore.data.map { p ->
         val today = currentEpochDay()
         val storedQuotaDay = p[KEY_AI_QUOTA_DAY] ?: -1L
         val resetQuota = storedQuotaDay != today
+        val pageOverrides = buildMap<AppPageThemeKey, Int> {
+            AppPageThemeKey.entries.forEach { key ->
+                p[keyForPage(key)]?.let { put(key, it) }
+            }
+        }
         UserPrefs(
             themeMode = ThemeModePref.entries.firstOrNull { it.name == p[KEY_THEME] } ?: ThemeModePref.SYSTEM,
-            language = LanguagePref.entries.firstOrNull { it.name == p[KEY_LANG] } ?: LanguagePref.SYSTEM,
+            language = LanguagePref.safeValueOf(p[KEY_LANG]),
             calcMethod = FajrCalcMethod.fromId(p[KEY_CALC_METHOD]),
             latitude = p[KEY_LAT] ?: 30.0444,
             longitude = p[KEY_LON] ?: 31.2357,
@@ -80,7 +101,15 @@ class PreferencesStore(private val context: Context) {
             extraLoudBoost = p[KEY_EXTRA_LOUD] ?: false,
             spokenGreeting = p[KEY_SPOKEN_GREETING] ?: true,
             onboardingCompleted = p[KEY_ONBOARDING_DONE] ?: false,
-            leaderboardOptIn = p[KEY_LEADERBOARD_OPT_IN] ?: true
+            leaderboardOptIn = p[KEY_LEADERBOARD_OPT_IN] ?: true,
+            autoMarkFajrOnWake = p[KEY_AUTO_MARK_FAJR] ?: true,
+            customTheme = CustomThemeConfig(
+                presetId = p[KEY_THEME_PRESET_ID] ?: "emerald_gold",
+                customPrimaryArgb = p[KEY_CUSTOM_PRIMARY_ARGB],
+                customAccentArgb = p[KEY_CUSTOM_ACCENT_ARGB],
+                customSurfaceTintArgb = p[KEY_CUSTOM_SURFACE_ARGB],
+                pageAccentOverrides = pageOverrides
+            )
         )
     }
 
@@ -88,6 +117,51 @@ class PreferencesStore(private val context: Context) {
 
     suspend fun setThemeMode(mode: ThemeModePref) {
         context.dataStore.edit { it[KEY_THEME] = mode.name }
+    }
+
+    suspend fun setThemePreset(presetId: String) {
+        context.dataStore.edit { p ->
+            p[KEY_THEME_PRESET_ID] = presetId
+            if (presetId != "custom") {
+                p.remove(KEY_CUSTOM_PRIMARY_ARGB)
+                p.remove(KEY_CUSTOM_ACCENT_ARGB)
+                p.remove(KEY_CUSTOM_SURFACE_ARGB)
+            }
+        }
+    }
+
+    suspend fun setCustomGlobalColors(
+        primaryArgb: Int?,
+        accentArgb: Int?,
+        surfaceTintArgb: Int?
+    ) {
+        context.dataStore.edit { p ->
+            p[KEY_THEME_PRESET_ID] = "custom"
+            if (primaryArgb != null) p[KEY_CUSTOM_PRIMARY_ARGB] = primaryArgb else p.remove(KEY_CUSTOM_PRIMARY_ARGB)
+            if (accentArgb != null) p[KEY_CUSTOM_ACCENT_ARGB] = accentArgb else p.remove(KEY_CUSTOM_ACCENT_ARGB)
+            if (surfaceTintArgb != null) p[KEY_CUSTOM_SURFACE_ARGB] = surfaceTintArgb else p.remove(KEY_CUSTOM_SURFACE_ARGB)
+        }
+    }
+
+    suspend fun setPageAccentColor(page: AppPageThemeKey, argb: Int?) {
+        context.dataStore.edit { p ->
+            val key = keyForPage(page)
+            if (argb != null) p[key] = argb else p.remove(key)
+        }
+    }
+
+    suspend fun resetCustomTheme() {
+        context.dataStore.edit { p ->
+            p[KEY_THEME_PRESET_ID] = "emerald_gold"
+            p.remove(KEY_CUSTOM_PRIMARY_ARGB)
+            p.remove(KEY_CUSTOM_ACCENT_ARGB)
+            p.remove(KEY_CUSTOM_SURFACE_ARGB)
+            AppPageThemeKey.entries.forEach { p.remove(keyForPage(it)) }
+        }
+    }
+
+    suspend fun setAutoMarkFajrOnWake(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_AUTO_MARK_FAJR] = enabled }
     }
 
     suspend fun setLanguage(lang: LanguagePref) {

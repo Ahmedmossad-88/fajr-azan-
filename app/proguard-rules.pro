@@ -1,21 +1,32 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Keep rules for Fajr Alarm R8 minification & resource shrinking
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Keep @Keep annotated Firestore POJOs & data classes
+-keep @androidx.annotation.Keep class * { *; }
+-keepclassmembers class com.example.data.Firestore* { *; }
+-keepclassmembers class com.example.data.LeaderboardEntry { *; }
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Keep Kotlin Metadata & Coroutines
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}
+-keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Keep Room database, entities, and generated DAOs
+-keep class * extends androidx.room.RoomDatabase
+-keep @androidx.room.Entity class *
+-keep @androidx.room.Dao interface *
+
+# Keep Android components declared in AndroidManifest.xml
+-keep public class com.example.MainActivity
+-keep public class com.example.alarm.** { *; }
+-keep public class com.example.widget.FajrWidgetProvider { *; }
+
+# Keep Google Credential Manager & Identity Services
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+
+# Keep OkHttp optional platform annotations clean
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**

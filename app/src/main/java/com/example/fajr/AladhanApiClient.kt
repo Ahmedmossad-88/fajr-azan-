@@ -1,23 +1,17 @@
 package com.example.fajr
 
+import com.example.util.AppHttpClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.util.Calendar
-import java.util.concurrent.TimeUnit
 
 /**
  * Free, zero-API-key prayer times API client using Aladhan.com.
  * Falls back transparently to offline FajrCalculator when offline or unreachable.
  */
 object AladhanApiClient {
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(5, TimeUnit.SECONDS)
-        .readTimeout(6, TimeUnit.SECONDS)
-        .build()
-
     suspend fun fetchTodayTimings(
         latitude: Double,
         longitude: Double,
@@ -27,9 +21,9 @@ object AladhanApiClient {
             val url = "https://api.aladhan.com/v1/timings?latitude=$latitude&longitude=$longitude&method=${method.aladhanMethodId}"
             val req = Request.Builder()
                 .url(url)
-                .header("User-Agent", "FajrAlarm/1.0")
+                .header("User-Agent", "FajrAlarm/2.0")
                 .build()
-            val body = client.newCall(req).execute().use { resp ->
+            val body = AppHttpClient.shared.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext null
                 resp.body?.string().orEmpty()
             }

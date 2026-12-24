@@ -361,4 +361,87 @@
     <string name="leaderboard_circle_join">Join</string>
     <string name="leaderboard_circle_leave">Leave Circle</string>
     <string name="leaderboard_circle_code_hint">Enter 6-char code (e.g. FJR4K9)</string>
+
+    <!-- Revamped Navigation & Drawer -->
+    <string name="nav_tracker">Tracker</string>
+    <string name="nav_quran_adhkar">Quran</string>
+    <string name="drawer_menu_desc">Open menu</string>
+    <string name="drawer_section_tools">Tools &amp; Worship</string>
+    <string name="drawer_section_appearance">Customization &amp; Settings</string>
+    <string name="drawer_color_studio">Theme &amp; Color Studio</string>
+    <string name="drawer_sounds">Alarm Sounds Library</string>
+    <string name="drawer_timer_sleep">Timer &amp; Sleep Sounds</string>
+    <string name="drawer_leaderboard">Fajr Leaderboard</string>
+    <string name="drawer_reliability">Alarm Reliability Check</string>
+
+    <!-- Prayer Tracker -->
+    <string name="tracker_title">Prayer Tracker</string>
+    <string name="tracker_today_progress">%1$d / 5 prayers today</string>
+    <string name="tracker_view_details">Full Tracker</string>
+    <string name="tracker_status_pending">Pending</string>
+    <string name="tracker_status_on_time">On Time</string>
+    <string name="tracker_status_late">Late</string>
+    <string name="tracker_status_missed">Missed</string>
+    <string name="tracker_tap_cycle_hint">Tap any prayer to log status (On Time • Late • Missed)</string>
+    <string name="tracker_sunnah_title">Sunnah &amp; Witr Prayers</string>
+    <string name="sunnah_fajr">Fajr Sunnah</string>
+    <string name="sunnah_duha">Duha</string>
+    <string name="sunnah_dhuhr">Dhuhr Sunnah</string>
+    <string name="sunnah_maghrib">Maghrib Sunnah</string>
+    <string name="sunnah_isha">Isha Sunnah</string>
+    <string name="sunnah_witr">Witr</string>
+    <string name="tracker_wird_title">Daily Quran Wird</string>
+    <string name="tracker_wird_done">Completed today</string>
+    <string name="tracker_wird_pages">Pages read: %1$d</string>
+    <string name="tracker_weekly_chart">7-Day Prayer Consistency</string>
+    <string name="tracker_monthly_heatmap">30-Day Prayer Calendar</string>
+    <string name="tracker_fajr_total">Fajr Logged</string>
+    <string name="tracker_today_btn">Today</string>
+    <string name="tracker_auto_mark_fajr_title">Auto-Log Fajr on Wake</string>
+    <string name="tracker_auto_mark_fajr_desc">Automatically mark today\'s Fajr as On Time when you complete a wake-up mission.</string>
+
+    <!-- Quran & Adhkar Screen -->
+    <string name="quran_tab_verse">Daily Verse</string>
+    <string name="quran_tab_adhkar">Adhkar</string>
+    <string name="quran_tab_tasbih">Tasbih</string>
+    <string name="quran_share_verse">Share Verse</string>
+    <string name="quran_after_prayer">After Prayer</string>
+
+    <!-- Theme & Color Studio -->
+    <string name="color_studio_title">Theme &amp; Color Studio</string>
+    <string name="color_studio_subtitle">Curated Islamic palettes, free custom colors &amp; per-page styling</string>
+    <string name="color_studio_live_preview">Live Preview</string>
+    <string name="color_studio_tab_presets">Presets</string>
+    <string name="color_studio_tab_custom">Custom</string>
+    <string name="color_studio_tab_pages">Per Page</string>
+    <string name="color_studio_pick_role">Choose Color Role</string>
+    <string name="color_role_primary">Primary</string>
+    <string name="color_role_accent">Accent</string>
+    <string name="color_role_surface">Surface</string>
+    <string name="color_studio_per_page_hint">Give each main page its own accent color, or let it follow your global app theme.</string>
+    <string name="color_studio_following_global">Following global theme</string>
+    <string name="color_studio_follow_global">Use Global</string>
+    <string name="color_studio_reset">Reset</string>
+    <string name="color_studio_reset_all">Reset All Colors to Default</string>
+    <string name="color_slider_hue">Hue</string>
+    <string name="color_slider_saturation">Saturation</string>
+    <string name="color_slider_brightness">Brightness</string>
+    <string name="settings_color_studio_btn">Open Color &amp; Page Theme Studio</string>
+    <string name="settings_language_picker_hint">10 languages supported — updates immediately</string>
+    <string name="settings_tracker_section">Prayer Tracker Preferences</string>
+    <string name="quran_tab_surahs">Surahs</string>
+    <string name="quran_read_full_surah">Read Full Surah</string>
+    <string name="quran_search_surahs_hint">Search 114 Surahs (e.g. Kahf, Yasin, 36)</string>
+    <string name="quran_makki">Meccan</string>
+    <string name="quran_madani">Medinan</string>
+    <string name="quran_ayah_count">%1$d Ayahs</string>
+    <string name="quran_play_full_surah">Play Full Surah</string>
+    <string name="quran_resume_surah">Resume</string>
+    <string name="quran_full_surah_audio_title">Full Surah Recitation</string>
+    <string name="quran_auto_next_surah">Auto-Next</string>
+    <string name="quran_prev_surah">Previous Surah</string>
+    <string name="quran_next_surah">Next Surah</string>
+    <string name="quran_mode_mushaf">Full Mushaf</string>
+    <string name="quran_mode_verse_by_verse">Verse by Verse</string>
+    <string name="quran_loading_surah">Loading full Surah…</string>
 </resources>

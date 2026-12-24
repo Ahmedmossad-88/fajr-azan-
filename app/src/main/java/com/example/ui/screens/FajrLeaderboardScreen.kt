@@ -3,7 +3,6 @@ package com.example.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,17 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.GroupAdd
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Login
-import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -66,7 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -82,10 +71,12 @@ import com.example.R
 import com.example.data.LeaderboardEntry
 import com.example.data.UserPrefs
 import com.example.ui.LeaderboardUiState
+import com.example.ui.theme.AppIcons
 import com.example.ui.theme.IslamicHeroDeepEmerald
 import com.example.ui.theme.IslamicHeroMidEmerald
 import com.example.ui.theme.IslamicHeroNightTeal
 import com.example.ui.theme.IslamicMakkahGold
+import com.example.util.safeShareText
 
 private enum class LeaderboardScope { GLOBAL, FRIENDS }
 private enum class LeaderboardSort { PUNCTUALITY, STREAK, SPEED }
@@ -162,13 +153,12 @@ fun FajrLeaderboardScreen(
                 "My Fajr Alarm streak is ${prefs.currentStreak} days (${prefs.punctualityScore} punctuality pts). Join me to wake up on time for Fajr!"
             }
         }
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, shareBody)
-        }
-        try {
-            context.startActivity(Intent.createChooser(intent, context.getString(R.string.leaderboard_share_title)))
-        } catch (_: Exception) {
+        val shared = safeShareText(
+            context = context,
+            text = shareBody,
+            chooserTitle = context.getString(R.string.leaderboard_share_title)
+        )
+        if (!shared) {
             onShowMessage(shareBody)
         }
     }
@@ -220,7 +210,7 @@ fun FajrLeaderboardScreen(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = Icons.Filled.CloudSync,
+                                    imageVector = AppIcons.CloudSync,
                                     contentDescription = stringResource(R.string.leaderboard_sync_now)
                                 )
                             }
@@ -265,24 +255,29 @@ fun FajrLeaderboardScreen(
                                 )
                             )
                         )
-                        .drawBehind {
+                        .drawWithCache {
                             val halo = Offset(size.width * 0.88f, size.height * 0.2f)
                             val radius = size.minDimension * 0.48f
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(IslamicMakkahGold.copy(alpha = 0.22f), Color.Transparent),
-                                    center = halo,
-                                    radius = radius * 1.4f
-                                ),
-                                radius = radius * 1.4f,
-                                center = halo
-                            )
-                            drawCircle(
-                                color = IslamicMakkahGold.copy(alpha = 0.16f),
-                                radius = radius,
+                            val haloBrush = Brush.radialGradient(
+                                colors = listOf(IslamicMakkahGold.copy(alpha = 0.22f), Color.Transparent),
                                 center = halo,
-                                style = Stroke(width = 1.dp.toPx())
+                                radius = radius * 1.4f
                             )
+                            val ringStroke = Stroke(width = 1.dp.toPx())
+                            val ringColor = IslamicMakkahGold.copy(alpha = 0.16f)
+                            onDrawBehind {
+                                drawCircle(
+                                    brush = haloBrush,
+                                    radius = radius * 1.4f,
+                                    center = halo
+                                )
+                                drawCircle(
+                                    color = ringColor,
+                                    radius = radius,
+                                    center = halo,
+                                    style = ringStroke
+                                )
+                            }
                         }
                 ) {
                     Column(
@@ -324,7 +319,7 @@ fun FajrLeaderboardScreen(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Icon(
-                                            Icons.Filled.CloudSync,
+                                            AppIcons.CloudSync,
                                             contentDescription = null,
                                             tint = Color(0xFF0A241E),
                                             modifier = Modifier.size(18.dp)
@@ -392,7 +387,7 @@ fun FajrLeaderboardScreen(
                 ) {
                     ScopeTabButton(
                         selected = scopeTab == LeaderboardScope.GLOBAL,
-                        icon = Icons.Filled.Public,
+                        icon = AppIcons.Public,
                         label = stringResource(R.string.leaderboard_scope_global),
                         onClick = { scopeTab = LeaderboardScope.GLOBAL },
                         modifier = Modifier
@@ -401,7 +396,7 @@ fun FajrLeaderboardScreen(
                     )
                     ScopeTabButton(
                         selected = scopeTab == LeaderboardScope.FRIENDS,
-                        icon = Icons.Filled.Groups,
+                        icon = AppIcons.Groups,
                         label = if (prefs.friendCircleCode.isNotBlank()) {
                             "${stringResource(R.string.leaderboard_scope_friends)} (${prefs.friendCircleCode})"
                         } else {
@@ -443,21 +438,21 @@ fun FajrLeaderboardScreen(
                     FilterChip(
                         selected = sortMode == LeaderboardSort.PUNCTUALITY,
                         onClick = { sortMode = LeaderboardSort.PUNCTUALITY },
-                        leadingIcon = { Icon(Icons.Filled.Bolt, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        leadingIcon = { Icon(AppIcons.Bolt, contentDescription = null, modifier = Modifier.size(16.dp)) },
                         label = { Text(stringResource(R.string.leaderboard_sort_punctuality)) },
                         modifier = Modifier.testTag("leaderboard_sort_punctuality")
                     )
                     FilterChip(
                         selected = sortMode == LeaderboardSort.STREAK,
                         onClick = { sortMode = LeaderboardSort.STREAK },
-                        leadingIcon = { Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        leadingIcon = { Icon(AppIcons.LocalFireDepartment, contentDescription = null, modifier = Modifier.size(16.dp)) },
                         label = { Text(stringResource(R.string.leaderboard_sort_streak)) },
                         modifier = Modifier.testTag("leaderboard_sort_streak")
                     )
                     FilterChip(
                         selected = sortMode == LeaderboardSort.SPEED,
                         onClick = { sortMode = LeaderboardSort.SPEED },
-                        leadingIcon = { Icon(Icons.Filled.Speed, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        leadingIcon = { Icon(AppIcons.Speed, contentDescription = null, modifier = Modifier.size(16.dp)) },
                         label = { Text(stringResource(R.string.leaderboard_sort_speed)) },
                         modifier = Modifier.testTag("leaderboard_sort_speed")
                     )
@@ -486,7 +481,7 @@ fun FajrLeaderboardScreen(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        Icons.Filled.EmojiEvents,
+                                        AppIcons.EmojiEvents,
                                         contentDescription = null,
                                         tint = IslamicMakkahGold,
                                         modifier = Modifier.size(30.dp)
@@ -513,7 +508,7 @@ fun FajrLeaderboardScreen(
                                     .height(50.dp)
                                     .testTag("leaderboard_screen_signin_btn")
                             ) {
-                                Icon(Icons.Filled.Login, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(AppIcons.Login, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.action_sign_in_google))
                             }
@@ -579,7 +574,7 @@ fun FajrLeaderboardScreen(
                                         verticalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         Icon(
-                                            Icons.Filled.EmojiEvents,
+                                            AppIcons.EmojiEvents,
                                             contentDescription = null,
                                             tint = IslamicMakkahGold,
                                             modifier = Modifier.size(36.dp)
@@ -732,7 +727,7 @@ private fun FriendsCircleCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Filled.GroupAdd, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(AppIcons.GroupAdd, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.leaderboard_circle_title),
@@ -780,7 +775,7 @@ private fun FriendsCircleCard(
                                 modifier = Modifier.testTag("leaderboard_copy_circle_btn")
                             ) {
                                 Icon(
-                                    Icons.Filled.ContentCopy,
+                                    AppIcons.ContentCopy,
                                     contentDescription = stringResource(R.string.leaderboard_copy_code),
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
@@ -820,7 +815,7 @@ private fun FriendsCircleCard(
                         .height(48.dp)
                         .testTag("leaderboard_create_circle_btn")
                 ) {
-                    Icon(Icons.Filled.GroupAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(AppIcons.GroupAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.leaderboard_circle_create))
                 }
@@ -971,6 +966,134 @@ private fun PodiumSlot(
             }
         } else {
             Spacer(Modifier.height((podiumHeight + 48).dp))
+        }
+    }
+}
+
+@Composable
+fun LeaderboardRowCard(
+    rank: Int,
+    entry: LeaderboardEntry,
+    isCurrentUser: Boolean
+) {
+    val badgeColor = when (rank) {
+        1 -> Color(0xFFD99B26)
+        2 -> Color(0xFF9EA7B3)
+        3 -> Color(0xFFB87333)
+        else -> MaterialTheme.colorScheme.surfaceContainerHighest
+    }
+    val badgeTextColor = if (rank <= 3) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isCurrentUser) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            }
+        ),
+        border = if (isCurrentUser) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+        else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = badgeColor,
+                modifier = Modifier.size(34.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "#$rank",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = badgeTextColor
+                    )
+                }
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = entry.displayName,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (isCurrentUser) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.primary
+                        ) {
+                            Text(
+                                text = stringResource(R.string.leaderboard_you_badge),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                }
+                val subtitleParts = buildList {
+                    if (entry.cityName.isNotBlank()) add(entry.cityName)
+                    if (entry.avgDismissSeconds > 0) add("⚡ ${entry.avgDismissSeconds}s")
+                    if (entry.lastWakeTimeLabel.isNotBlank()) add(entry.lastWakeTimeLabel)
+                }
+                if (subtitleParts.isNotEmpty()) {
+                    Text(
+                        text = subtitleParts.joinToString(" • "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            AppIcons.LocalFireDepartment,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = "${entry.currentStreak}d",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
+                Text(
+                    text = "${entry.punctualityScore} pts",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
     }
 }

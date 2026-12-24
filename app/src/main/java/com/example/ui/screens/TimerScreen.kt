@@ -24,20 +24,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Air
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Nightlight
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -73,6 +62,7 @@ import com.example.audio.SleepTrackKind
 import com.example.data.SoundEntry
 import com.example.ui.SleepSoundsUiState
 import com.example.ui.TimerUiState
+import com.example.ui.theme.AppIcons
 import java.util.Locale
 
 @Composable
@@ -109,7 +99,7 @@ fun TimerScreen(
                 selected = selectedSegment == 0,
                 onClick = { selectedSegment = 0 },
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                icon = { Icon(Icons.Filled.Timer, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                icon = { Icon(AppIcons.Timer, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 modifier = Modifier.testTag("timer_segment_countdown")
             ) {
                 Text(stringResource(R.string.tab_mode_timer))
@@ -118,7 +108,7 @@ fun TimerScreen(
                 selected = selectedSegment == 1,
                 onClick = { selectedSegment = 1 },
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                icon = { Icon(Icons.Filled.Bedtime, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                icon = { Icon(AppIcons.Bedtime, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 modifier = Modifier.testTag("timer_segment_sleep_sounds")
             ) {
                 Text(stringResource(R.string.tab_mode_sleep))
@@ -233,7 +223,7 @@ private fun CountdownTimerPane(
                 onClick = { onSetDuration((timer.totalSeconds - 60).coerceAtLeast(10)) },
                 modifier = Modifier.height(48.dp).testTag("timer_minus_1m")
             ) {
-                Icon(Icons.Filled.Remove, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(AppIcons.Remove, contentDescription = null, modifier = Modifier.size(16.dp))
                 Text("1m")
             }
             OutlinedButton(
@@ -263,7 +253,7 @@ private fun CountdownTimerPane(
                 .height(54.dp)
                 .testTag("timer_stop_ringing_btn")
         ) {
-            Icon(Icons.Filled.Stop, contentDescription = null)
+            Icon(AppIcons.Stop, contentDescription = null)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.timer_ringing_stop), style = MaterialTheme.typography.titleMedium)
         }
@@ -293,7 +283,7 @@ private fun CountdownTimerPane(
                     .testTag("timer_start_pause_btn")
             ) {
                 Icon(
-                    imageVector = if (timer.isRunning) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    imageVector = if (timer.isRunning) AppIcons.Pause else Icons.Filled.PlayArrow,
                     contentDescription = null
                 )
                 Spacer(Modifier.width(6.dp))
@@ -358,7 +348,7 @@ private fun CountdownTimerPane(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Filled.MusicNote, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(AppIcons.MusicNote, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Text(
                     text = stringResource(R.string.timer_sound_label),
                     style = MaterialTheme.typography.titleSmall,
@@ -458,7 +448,7 @@ private fun SleepSoundsPane(
                     )
                 } else {
                     Icon(
-                        imageVector = if (sleepState.isPlaying) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                        imageVector = if (sleepState.isPlaying) AppIcons.Stop else Icons.Filled.PlayArrow,
                         contentDescription = null
                     )
                 }
@@ -587,10 +577,10 @@ private fun SleepSoundsPane(
 }
 
 private fun sleepTrackIcon(kind: SleepTrackKind): ImageVector = when (kind) {
-    SleepTrackKind.AMBIENT_RAIN -> Icons.Filled.WaterDrop
-    SleepTrackKind.AMBIENT_NIGHT_WIND -> Icons.Filled.Air
-    SleepTrackKind.AMBIENT_OCEAN_WAVES -> Icons.Filled.Waves
-    SleepTrackKind.AMBIENT_DAWN_HUSH -> Icons.Filled.Nightlight
+    SleepTrackKind.AMBIENT_RAIN -> AppIcons.WaterDrop
+    SleepTrackKind.AMBIENT_NIGHT_WIND -> AppIcons.Air
+    SleepTrackKind.AMBIENT_OCEAN_WAVES -> AppIcons.Waves
+    SleepTrackKind.AMBIENT_DAWN_HUSH -> AppIcons.Nightlight
     SleepTrackKind.QURAN_AYAT_AL_KURSI,
-    SleepTrackKind.QURAN_SURAH_AL_MULK -> Icons.AutoMirrored.Filled.MenuBook
+    SleepTrackKind.QURAN_SURAH_AL_MULK -> AppIcons.MenuBook
 }

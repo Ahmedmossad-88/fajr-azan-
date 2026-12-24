@@ -32,10 +32,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -74,6 +72,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
+import com.example.ui.theme.AppIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -318,7 +317,7 @@ fun PhotoMissionView(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Icon(
-            Icons.Default.PhotoCamera,
+            AppIcons.PhotoCamera,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(32.dp)
@@ -345,7 +344,7 @@ fun PhotoMissionView(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(40.dp))
+                    Icon(AppIcons.CameraAlt, contentDescription = null, modifier = Modifier.size(40.dp))
                     Text(
                         text = stringResource(R.string.perm_camera_desc),
                         style = MaterialTheme.typography.bodyMedium,
@@ -531,7 +530,7 @@ fun PhotoMissionView(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Icon(Icons.Default.PhotoCamera, contentDescription = null)
+                    Icon(AppIcons.PhotoCamera, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.mission_photo_capture_action),
@@ -705,7 +704,7 @@ fun PhotoReferenceCaptureDialog(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Icon(Icons.Default.PhotoCamera, contentDescription = null)
+                            Icon(AppIcons.PhotoCamera, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.mission_photo_take_target))
                         }

@@ -23,11 +23,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
+import com.example.util.AppHttpClient
 import okhttp3.Request
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -253,14 +252,6 @@ object BuiltInSounds {
 object AudioCacheManager {
     private val SAFE_NAME_REGEX = Regex("[^a-zA-Z0-9_\\-]")
 
-    private val client by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(25, TimeUnit.SECONDS)
-            .followRedirects(true)
-            .build()
-    }
-
     fun safeNameForId(soundId: String): String =
         soundId.replace(SAFE_NAME_REGEX, "_").take(80)
 
@@ -302,7 +293,7 @@ object AudioCacheManager {
                     .url(url)
                     .header("User-Agent", "FajrAlarm/1.0")
                     .build()
-                client.newCall(request).execute().use { response ->
+                AppHttpClient.audioDownload.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
                         return@withContext Result.failure(IllegalStateException("HTTP ${response.code}"))
                     }
@@ -508,6 +499,168 @@ object AlarmAudioPlayer {
             }
         }
     }
+
+    /**
+     * Streams a complete Quran Surah or plays an offline downloaded MP3 continuously,
+     * with automatic fallback server, playback speed (0.75x..2.0x), pause/resume, and seek support.
+     */
+    fun playFullSurah(
+        context: Context,
+        trackId: String,
+        primaryUrl: String,
+        fallbackUrl: String,
+        localFilePath: String? = null,
+        playbackSpeed: Float = 1.0f,
+        isLiveStream: Boolean = false,
+        onPrepared: (durationMs: Int) -> Unit,
+        onEnded: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        stop()
+        val gen = ++playGeneration
+        currentlyPlayingId = trackId
+        val appContext = context.applicationContext
+
+        fun startStream(url: String, retryUrl: String?) {
+            playJob = scope.launch {
+                try {
+                    val attrs = AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                    val mp = MediaPlayer()
+                    mp.setAudioAttributes(attrs)
+                    when {
+                        url.startsWith("http://") || url.startsWith("https://") -> mp.setDataSource(url)
+                        url.startsWith("/") -> mp.setDataSource(url)
+                        else -> mp.setDataSource(appContext, Uri.parse(url))
+                    }
+                    mp.isLooping = false
+                    mp.setVolume(1.0f, 1.0f)
+                    mp.setOnPreparedListener { player ->
+                        if (gen != playGeneration) {
+                            try { player.release() } catch (_: Exception) {}
+                        } else {
+                            try {
+                                val dur = if (isLiveStream) 0 else runCatching { player.duration }.getOrDefault(0).coerceAtLeast(0)
+                                if (!isLiveStream && playbackSpeed != 1.0f) {
+                                    runCatching {
+                                        player.playbackParams = player.playbackParams.setSpeed(playbackSpeed.coerceIn(0.5f, 2.0f))
+                                    }
+                                }
+                                player.start()
+                                onPrepared(dur)
+                            } catch (e: Exception) {
+                                onError(e.localizedMessage ?: "Playback error")
+                            }
+                        }
+                    }
+                    mp.setOnCompletionListener {
+                        if (gen == playGeneration) {
+                            stop()
+                            onEnded()
+                        }
+                    }
+                    mp.setOnErrorListener { player, _, _ ->
+                        try { player.release() } catch (_: Exception) {}
+                        if (gen == playGeneration) {
+                            mediaPlayer = null
+                            if (!retryUrl.isNullOrBlank()) {
+                                startStream(retryUrl, null)
+                            } else {
+                                stop()
+                                onError("Unable to stream recitation. Check your internet connection.")
+                            }
+                        }
+                        true
+                    }
+                    if (gen != playGeneration) {
+                        mp.release()
+                        return@launch
+                    }
+                    mediaPlayer = mp
+                    mp.prepareAsync()
+                } catch (e: Exception) {
+                    if (gen == playGeneration) {
+                        if (!retryUrl.isNullOrBlank()) {
+                            startStream(retryUrl, null)
+                        } else {
+                            stop()
+                            onError(e.localizedMessage ?: "Unable to stream recitation.")
+                        }
+                    }
+                }
+            }
+        }
+
+        val initialUrl = if (!localFilePath.isNullOrBlank() && File(localFilePath).exists()) {
+            localFilePath
+        } else {
+            primaryUrl
+        }
+        val retry = when {
+            initialUrl == localFilePath -> primaryUrl
+            fallbackUrl.isNotBlank() && fallbackUrl != primaryUrl -> fallbackUrl
+            else -> null
+        }
+        startStream(initialUrl, retry)
+    }
+
+    fun setPlaybackSpeed(speed: Float) {
+        try {
+            val mp = mediaPlayer ?: return
+            val clamped = speed.coerceIn(0.5f, 2.0f)
+            val wasPlaying = mp.isPlaying
+            mp.playbackParams = mp.playbackParams.setSpeed(clamped)
+            if (!wasPlaying && mp.isPlaying) {
+                mp.pause()
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun pauseMedia(): Boolean {
+        return try {
+            val mp = mediaPlayer
+            if (mp != null && mp.isPlaying) {
+                mp.pause()
+                true
+            } else false
+        } catch (_: Exception) { false }
+    }
+
+    fun resumeMedia(): Boolean {
+        return try {
+            val mp = mediaPlayer
+            if (mp != null && !mp.isPlaying) {
+                mp.start()
+                true
+            } else false
+        } catch (_: Exception) { false }
+    }
+
+    fun seekMediaTo(positionMs: Int) {
+        try {
+            mediaPlayer?.seekTo(positionMs.coerceAtLeast(0))
+        } catch (_: Exception) {}
+    }
+
+    fun seekRelativeMs(deltaMs: Int): Int {
+        return try {
+            val mp = mediaPlayer ?: return 0
+            val dur = mp.duration.coerceAtLeast(0)
+            val target = (mp.currentPosition + deltaMs).coerceIn(0, if (dur > 0) dur else Int.MAX_VALUE)
+            mp.seekTo(target)
+            target
+        } catch (_: Exception) { 0 }
+    }
+
+    fun currentMediaPositionMs(): Int = try {
+        mediaPlayer?.currentPosition?.coerceAtLeast(0) ?: 0
+    } catch (_: Exception) { 0 }
+
+    fun currentMediaDurationMs(): Int = try {
+        mediaPlayer?.duration?.coerceAtLeast(0) ?: 0
+    } catch (_: Exception) { 0 }
 
     fun playAlarm(
         context: Context,

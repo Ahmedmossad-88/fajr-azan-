@@ -351,6 +351,73 @@ class FirestoreSyncRepository(private val db: FirebaseFirestore) {
         }
     }
 
+    suspend fun upsertPrayerLog(log: PrayerDayLog): Result<Unit> {
+        val safeDate = log.dateKey.trim()
+        if (!Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$").matches(safeDate)) {
+            return Result.failure(IllegalArgumentException("Invalid prayer log dateKey"))
+        }
+        var docPath = "users/${auth.currentUser?.uid ?: "unauth"}/prayer_logs/$safeDate"
+        return try {
+            val uid = requireUserId()
+            val docRef = db.collection("users").document(uid).collection("prayer_logs").document(safeDate)
+            docPath = docRef.path
+            val payload = mapOf(
+                "fajrStatus" to log.fajrStatus.name,
+                "dhuhrStatus" to log.dhuhrStatus.name,
+                "asrStatus" to log.asrStatus.name,
+                "maghribStatus" to log.maghribStatus.name,
+                "ishaStatus" to log.ishaStatus.name,
+                "sunnahMask" to (log.sunnahMask and 0x3F),
+                "quranWirdDone" to log.quranWirdDone,
+                "quranPagesRead" to log.quranPagesRead.coerceIn(0, 604),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            docRef.set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun fetchPrayerLogs(limit: Long = 90L): Result<List<PrayerDayLog>> {
+        val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
+        val path = "users/$uid/prayer_logs"
+        return try {
+            val snap = db.collection("users").document(uid)
+                .collection("prayer_logs")
+                .limit(limit)
+                .get()
+                .await()
+            val items = snap.toObjects(
+                FirestorePrayerLogDoc::class.java,
+                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+            ).mapNotNull { doc ->
+                if (!Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$").matches(doc.dateKey)) return@mapNotNull null
+                PrayerDayLog(
+                    dateKey = doc.dateKey,
+                    fajrStatus = PrayerStatus.safeValueOf(doc.fajrStatus),
+                    dhuhrStatus = PrayerStatus.safeValueOf(doc.dhuhrStatus),
+                    asrStatus = PrayerStatus.safeValueOf(doc.asrStatus),
+                    maghribStatus = PrayerStatus.safeValueOf(doc.maghribStatus),
+                    ishaStatus = PrayerStatus.safeValueOf(doc.ishaStatus),
+                    sunnahMask = doc.sunnahMask.toInt() and 0x3F,
+                    quranWirdDone = doc.quranWirdDone,
+                    quranPagesRead = doc.quranPagesRead.toInt().coerceIn(0, 604),
+                    updatedAtMillis = doc.updatedAt?.toDate()?.time ?: System.currentTimeMillis()
+                )
+            }
+            Result.success(items)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.LIST, path)
+            Result.failure(e)
+        }
+    }
+
     /** Matches `allow list: if isSignedIn() && resource.data.published == true;` strictly. */
     suspend fun fetchPublishedSoundCatalog(): Result<List<SoundEntry>> {
         val path = "sound_catalog"

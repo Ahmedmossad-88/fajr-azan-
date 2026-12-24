@@ -167,6 +167,48 @@ data class WallpaperEntity(
     fun toDomain() = WallpaperMetaItem(id, prompt, aspectRatio, localFileName, createdAtMillis)
 }
 
+@Entity(tableName = "prayer_logs")
+data class PrayerDayLogEntity(
+    @PrimaryKey val dateKey: String,
+    val fajrStatus: String,
+    val dhuhrStatus: String,
+    val asrStatus: String,
+    val maghribStatus: String,
+    val ishaStatus: String,
+    val sunnahMask: Int,
+    val quranWirdDone: Boolean,
+    val quranPagesRead: Int,
+    val updatedAtMillis: Long
+) {
+    fun toDomain(): PrayerDayLog = PrayerDayLog(
+        dateKey = dateKey,
+        fajrStatus = PrayerStatus.safeValueOf(fajrStatus),
+        dhuhrStatus = PrayerStatus.safeValueOf(dhuhrStatus),
+        asrStatus = PrayerStatus.safeValueOf(asrStatus),
+        maghribStatus = PrayerStatus.safeValueOf(maghribStatus),
+        ishaStatus = PrayerStatus.safeValueOf(ishaStatus),
+        sunnahMask = sunnahMask and 0x3F,
+        quranWirdDone = quranWirdDone,
+        quranPagesRead = quranPagesRead.coerceIn(0, 604),
+        updatedAtMillis = updatedAtMillis
+    )
+
+    companion object {
+        fun fromDomain(log: PrayerDayLog): PrayerDayLogEntity = PrayerDayLogEntity(
+            dateKey = log.dateKey,
+            fajrStatus = log.fajrStatus.name,
+            dhuhrStatus = log.dhuhrStatus.name,
+            asrStatus = log.asrStatus.name,
+            maghribStatus = log.maghribStatus.name,
+            ishaStatus = log.ishaStatus.name,
+            sunnahMask = log.sunnahMask and 0x3F,
+            quranWirdDone = log.quranWirdDone,
+            quranPagesRead = log.quranPagesRead.coerceIn(0, 604),
+            updatedAtMillis = log.updatedAtMillis
+        )
+    }
+}
+
 @Dao
 interface FajrDao {
     @Query("SELECT * FROM alarms ORDER BY hour ASC, minute ASC")
@@ -222,6 +264,21 @@ interface FajrDao {
 
     @Query("DELETE FROM wallpapers WHERE id = :id")
     suspend fun deleteWallpaper(id: String)
+
+    @Query("SELECT * FROM prayer_logs ORDER BY dateKey DESC LIMIT 90")
+    fun observePrayerLogs(): Flow<List<PrayerDayLogEntity>>
+
+    @Query("SELECT * FROM prayer_logs WHERE dateKey = :dateKey LIMIT 1")
+    suspend fun getPrayerLogByDate(dateKey: String): PrayerDayLogEntity?
+
+    @Query("SELECT * FROM prayer_logs ORDER BY dateKey DESC LIMIT 90")
+    suspend fun getAllPrayerLogs(): List<PrayerDayLogEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPrayerLog(log: PrayerDayLogEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPrayerLogs(logs: List<PrayerDayLogEntity>)
 }
 
 @Database(
@@ -230,9 +287,10 @@ interface FajrDao {
         WakeLogEntity::class,
         FavoriteSoundEntity::class,
         PhraseEntity::class,
-        WallpaperEntity::class
+        WallpaperEntity::class,
+        PrayerDayLogEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class FajrDatabase : RoomDatabase() {
@@ -249,13 +307,35 @@ abstract class FajrDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `prayer_logs` (
+                        `dateKey` TEXT NOT NULL,
+                        `fajrStatus` TEXT NOT NULL,
+                        `dhuhrStatus` TEXT NOT NULL,
+                        `asrStatus` TEXT NOT NULL,
+                        `maghribStatus` TEXT NOT NULL,
+                        `ishaStatus` TEXT NOT NULL,
+                        `sunnahMask` INTEGER NOT NULL,
+                        `quranWirdDone` INTEGER NOT NULL,
+                        `quranPagesRead` INTEGER NOT NULL,
+                        `updatedAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`dateKey`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): FajrDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     FajrDatabase::class.java,
                     "fajr_alarm_local.db"
-                ).addMigrations(MIGRATION_2_3)
+                ).addMigrations(MIGRATION_2_3, MIGRATION_3_4)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }

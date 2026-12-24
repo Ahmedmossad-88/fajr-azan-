@@ -12,13 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AlarmOn
-import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DirectionsWalk
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -39,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.theme.AppIcons
 import com.example.util.PermissionHelper
 import com.example.util.ReliabilityStatus
 
@@ -77,7 +72,7 @@ fun ReliabilitySheet(
             )
 
             PermissionCheckRow(
-                icon = Icons.Filled.NotificationsActive,
+                icon = AppIcons.NotificationsActive,
                 title = stringResource(R.string.perm_notifications_title),
                 description = stringResource(R.string.perm_notifications_desc),
                 granted = status.notificationsGranted,
@@ -85,7 +80,7 @@ fun ReliabilitySheet(
                 onGrant = onRequestNotifications
             )
             PermissionCheckRow(
-                icon = Icons.Filled.AlarmOn,
+                icon = AppIcons.AlarmOn,
                 title = stringResource(R.string.perm_exact_alarm_title),
                 description = stringResource(R.string.perm_exact_alarm_desc),
                 granted = status.exactAlarmGranted,
@@ -93,7 +88,7 @@ fun ReliabilitySheet(
                 onGrant = { PermissionHelper.openExactAlarmSettings(context) }
             )
             PermissionCheckRow(
-                icon = Icons.Filled.BatteryChargingFull,
+                icon = AppIcons.BatteryChargingFull,
                 title = stringResource(R.string.perm_battery_title),
                 description = stringResource(R.string.perm_battery_desc),
                 granted = status.batteryUnrestricted,
@@ -101,7 +96,7 @@ fun ReliabilitySheet(
                 onGrant = { PermissionHelper.openIgnoreBatteryOptimization(context) }
             )
             PermissionCheckRow(
-                icon = Icons.Filled.Fullscreen,
+                icon = AppIcons.Fullscreen,
                 title = stringResource(R.string.perm_fullscreen_title),
                 description = stringResource(R.string.perm_fullscreen_desc),
                 granted = status.fullScreenGranted,
@@ -109,7 +104,7 @@ fun ReliabilitySheet(
                 onGrant = { PermissionHelper.openFullScreenIntentSettings(context) }
             )
             PermissionCheckRow(
-                icon = Icons.Filled.DirectionsWalk,
+                icon = AppIcons.DirectionsWalk,
                 title = stringResource(R.string.perm_activity_title),
                 description = stringResource(R.string.perm_activity_desc),
                 granted = status.activityGranted,
@@ -206,7 +201,7 @@ private fun PermissionCheckRow(
                         .height(48.dp)
                         .testTag(tag)
                 ) {
-                    Icon(Icons.Filled.WarningAmber, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(AppIcons.WarningAmber, contentDescription = null, modifier = Modifier.size(16.dp))
                     Text(
                         text = " " + stringResource(R.string.action_grant),
                         style = MaterialTheme.typography.labelMedium

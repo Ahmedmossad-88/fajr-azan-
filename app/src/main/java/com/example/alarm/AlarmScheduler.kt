@@ -80,9 +80,13 @@ object AlarmScheduler {
                 am.setAlarmClock(clockInfo, pi)
                 Log.d(TAG, "Scheduled alarm clock $alarmId at $triggerAtMillis")
             }
-        } catch (e: SecurityException) {
-            Log.e(TAG, "SecurityException scheduling alarm $alarmId", e)
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
+        } catch (e: Exception) {
+            Log.e(TAG, "Exception scheduling alarm $alarmId", e)
+            try {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
+            } catch (fallbackErr: Exception) {
+                Log.e(TAG, "Fallback inexact scheduling also failed for $alarmId", fallbackErr)
+            }
         }
     }
 

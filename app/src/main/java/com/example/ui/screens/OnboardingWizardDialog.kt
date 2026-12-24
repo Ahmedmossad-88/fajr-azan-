@@ -17,12 +17,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AlarmAdd
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -52,6 +48,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.example.fajr.CityPreset
 import com.example.fajr.DEFAULT_CITY_PRESETS
+import com.example.ui.theme.AppIcons
 import com.example.ui.theme.IslamicMakkahGold
 import com.example.util.PermissionHelper
 import com.example.util.ReliabilityStatus
@@ -158,7 +155,7 @@ fun OnboardingWizardDialog(
                                     .height(48.dp)
                                     .testTag("onboarding_detect_gps_btn")
                             ) {
-                                Icon(Icons.Filled.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(AppIcons.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.settings_detect_location))
                             }
@@ -192,7 +189,7 @@ fun OnboardingWizardDialog(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        Icons.Filled.Shield,
+                                        AppIcons.Shield,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.secondary,
                                         modifier = Modifier.size(34.dp)
@@ -248,7 +245,7 @@ fun OnboardingWizardDialog(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        Icons.Filled.WbTwilight,
+                                        AppIcons.WbTwilight,
                                         contentDescription = null,
                                         tint = IslamicMakkahGold,
                                         modifier = Modifier.size(34.dp)
@@ -323,7 +320,7 @@ fun OnboardingWizardDialog(
                                     .height(54.dp)
                                     .testTag("onboarding_create_fajr_btn")
                             ) {
-                                Icon(Icons.Filled.AlarmAdd, contentDescription = null)
+                                Icon(AppIcons.AlarmAdd, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = stringResource(R.string.onboarding_create_fajr_btn),

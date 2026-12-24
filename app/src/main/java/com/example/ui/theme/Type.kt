@@ -29,7 +29,7 @@ val CairoFamily = FontFamily(
     Font(R.font.cairo, FontWeight.Bold)
 )
 
-fun buildAppTypography(isArabic: Boolean): Typography {
+private fun createTypography(isArabic: Boolean): Typography {
     val display = if (isArabic) CairoFamily else PlusJakartaSansFamily
     val body = if (isArabic) CairoFamily else InterFamily
     return Typography(
@@ -118,3 +118,9 @@ fun buildAppTypography(isArabic: Boolean): Typography {
         )
     )
 }
+
+private val ArabicTypography: Typography by lazy { createTypography(isArabic = true) }
+private val LatinTypography: Typography by lazy { createTypography(isArabic = false) }
+
+fun buildAppTypography(isArabic: Boolean): Typography =
+    if (isArabic) ArabicTypography else LatinTypography

@@ -361,4 +361,87 @@
     <string name="leaderboard_circle_join">انضمام</string>
     <string name="leaderboard_circle_leave">مغادرة المجموعة</string>
     <string name="leaderboard_circle_code_hint">أدخل رمز من ٦ أحرف (مثل FJR4K9)</string>
+
+    <!-- Revamped Navigation & Drawer -->
+    <string name="nav_tracker">الصلوات</string>
+    <string name="nav_quran_adhkar">القرآن</string>
+    <string name="drawer_menu_desc">فتح القائمة</string>
+    <string name="drawer_section_tools">الأدوات والعبادة</string>
+    <string name="drawer_section_appearance">التخصيص والإعدادات</string>
+    <string name="drawer_color_studio">استوديو الألوان والثيم</string>
+    <string name="drawer_sounds">مكتبة الأصوات والأذان</string>
+    <string name="drawer_timer_sleep">المؤقت وأصوات النوم</string>
+    <string name="drawer_leaderboard">لوحة شرف الفجر</string>
+    <string name="drawer_reliability">فحص موثوقية المنبه</string>
+
+    <!-- Prayer Tracker -->
+    <string name="tracker_title">متابع الصلاة</string>
+    <string name="tracker_today_progress">%1$d / ٥ صلوات اليوم</string>
+    <string name="tracker_view_details">التفاصيل الكاملة</string>
+    <string name="tracker_status_pending">معلّقة</string>
+    <string name="tracker_status_on_time">في وقتها</string>
+    <string name="tracker_status_late">قضاء / متأخرة</string>
+    <string name="tracker_status_missed">فائتة</string>
+    <string name="tracker_tap_cycle_hint">اضغط على أي صلاة لتسجيل حالتها (في وقتها • متأخرة • فائتة)</string>
+    <string name="tracker_sunnah_title">السنن الرواتب والوتر</string>
+    <string name="sunnah_fajr">سنة الفجر</string>
+    <string name="sunnah_duha">الضحى</string>
+    <string name="sunnah_dhuhr">سنة الظهر</string>
+    <string name="sunnah_maghrib">سنة المغرب</string>
+    <string name="sunnah_isha">سنة العشاء</string>
+    <string name="sunnah_witr">الوتر</string>
+    <string name="tracker_wird_title">ورد القرآن اليومي</string>
+    <string name="tracker_wird_done">تم إتمام الورد اليوم</string>
+    <string name="tracker_wird_pages">الصفحات المقروءة: %1$d</string>
+    <string name="tracker_weekly_chart">الالتزام بالصلوات خلال ٧ أيام</string>
+    <string name="tracker_monthly_heatmap">تقويم الصلوات (٣٠ يوماً)</string>
+    <string name="tracker_fajr_total">صلوات الفجر المسجلة</string>
+    <string name="tracker_today_btn">اليوم</string>
+    <string name="tracker_auto_mark_fajr_title">تسجيل الفجر تلقائياً عند الاستيقاظ</string>
+    <string name="tracker_auto_mark_fajr_desc">يسجل صلاة الفجر «في وقتها» تلقائياً بمجرد إتمام مهمة إغلاق المنبه.</string>
+
+    <!-- Quran & Adhkar Screen -->
+    <string name="quran_tab_verse">آية اليوم</string>
+    <string name="quran_tab_adhkar">الأذكار</string>
+    <string name="quran_tab_tasbih">المسبحة</string>
+    <string name="quran_share_verse">مشاركة الآية</string>
+    <string name="quran_after_prayer">بعد الصلاة</string>
+
+    <!-- Theme & Color Studio -->
+    <string name="color_studio_title">استوديو الألوان والمظهر</string>
+    <string name="color_studio_subtitle">ثيمات إسلامية جاهزة وألوان حرة وتخصيص لكل صفحة</string>
+    <string name="color_studio_live_preview">معاينة حية</string>
+    <string name="color_studio_tab_presets">ثيمات جاهزة</string>
+    <string name="color_studio_tab_custom">ألوان حرة</string>
+    <string name="color_studio_tab_pages">لكل صفحة</string>
+    <string name="color_studio_pick_role">اختر عنصر اللون</string>
+    <string name="color_role_primary">الأساسي</string>
+    <string name="color_role_accent">الثانوي</string>
+    <string name="color_role_surface">الخلفية</string>
+    <string name="color_studio_per_page_hint">اختر لوناً مميزاً لكل صفحة رئيسية على حدة، أو اجعلها تتبع لون التطبيق العام.</string>
+    <string name="color_studio_following_global">تتبع لون التطبيق العام</string>
+    <string name="color_studio_follow_global">اللون العام</string>
+    <string name="color_studio_reset">إعادة</string>
+    <string name="color_studio_reset_all">استعادة جميع الألوان الافتراضية</string>
+    <string name="color_slider_hue">درجة اللون</string>
+    <string name="color_slider_saturation">التشبّع</string>
+    <string name="color_slider_brightness">السطوع</string>
+    <string name="settings_color_studio_btn">فتح استوديو الألوان وتخصيص الصفحات</string>
+    <string name="settings_language_picker_hint">يدعم ١٠ لغات — يتبدل التطبيق فوراً</string>
+    <string name="settings_tracker_section">تفضيلات متابع الصلاة</string>
+    <string name="quran_tab_surahs">السور</string>
+    <string name="quran_read_full_surah">اقرأ السورة كاملة</string>
+    <string name="quran_search_surahs_hint">ابحث في ١١٤ سورة (مثل الكهف، يس، ٣٦)</string>
+    <string name="quran_makki">مكية</string>
+    <string name="quran_madani">مدنية</string>
+    <string name="quran_ayah_count">%1$d آية</string>
+    <string name="quran_play_full_surah">تشغيل السورة كاملة</string>
+    <string name="quran_resume_surah">استكمال التلاوة</string>
+    <string name="quran_full_surah_audio_title">تلاوة السورة كاملة</string>
+    <string name="quran_auto_next_surah">تلقائي</string>
+    <string name="quran_prev_surah">السورة السابقة</string>
+    <string name="quran_next_surah">السورة التالية</string>
+    <string name="quran_mode_mushaf">مصحف متصل</string>
+    <string name="quran_mode_verse_by_verse">آية بآية</string>
+    <string name="quran_loading_surah">جارٍ تحميل السورة كاملة…</string>
 </resources>

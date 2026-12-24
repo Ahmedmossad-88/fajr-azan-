@@ -219,11 +219,7 @@ class AlarmRingingService : Service() {
                 FajrDatabase.getInstance(applicationContext).fajrDao().getAlarmById(alarmId)
             } else null
             val prefs = PreferencesStore(applicationContext).getSnapshot()
-            val isArabic = when (prefs.language) {
-                LanguagePref.AR -> true
-                LanguagePref.EN -> false
-                LanguagePref.SYSTEM -> Locale.getDefault().language == "ar"
-            }
+            val isArabic = prefs.language.isArabicEffective()
             val source = SoundSource.safeValueOf(entity?.soundSource)
             val soundId = entity?.soundId ?: BuiltInSounds.DEFAULT_SOUND_ID
             val soundUri = entity?.soundUri ?: BuiltInSounds.DEFAULT_SOUND_URL

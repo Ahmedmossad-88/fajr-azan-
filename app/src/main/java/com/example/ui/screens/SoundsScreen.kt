@@ -21,18 +21,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -68,6 +61,7 @@ import com.example.audio.AudioCacheManager
 import com.example.data.SoundEntry
 import com.example.data.SoundSource
 import com.example.ui.CatalogUiState
+import com.example.ui.theme.AppIcons
 
 @Composable
 fun SoundsScreen(
@@ -305,7 +299,7 @@ fun SoundsScreen(
                                 .testTag("pick_audio_file_button"),
                             shape = RoundedCornerShape(14.dp)
                         ) {
-                            Icon(Icons.Filled.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(AppIcons.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 stringResource(R.string.sound_pick_audio),
@@ -321,7 +315,7 @@ fun SoundsScreen(
                                 .testTag("pick_system_ringtone_button"),
                             shape = RoundedCornerShape(14.dp)
                         ) {
-                            Icon(Icons.Filled.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(AppIcons.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 stringResource(R.string.sound_pick_ringtone),
@@ -418,7 +412,7 @@ private fun SoundListContent(
                             .testTag("preview_sound_${sound.id}")
                     ) {
                         Icon(
-                            imageVector = if (isPlaying) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                            imageVector = if (isPlaying) AppIcons.Stop else Icons.Filled.PlayArrow,
                             contentDescription = if (isPlaying) stringResource(R.string.action_stop) else stringResource(R.string.action_preview),
                             tint = if (isPlaying) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                         )
@@ -455,7 +449,7 @@ private fun SoundListContent(
                                 )
                             } else if (isCachedOffline) {
                                 Icon(
-                                    imageVector = Icons.Filled.OfflinePin,
+                                    imageVector = AppIcons.OfflinePin,
                                     contentDescription = null,
                                     modifier = Modifier.size(13.dp),
                                     tint = MaterialTheme.colorScheme.secondary
@@ -471,7 +465,7 @@ private fun SoundListContent(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = Icons.Filled.CloudDownload,
+                                    imageVector = AppIcons.CloudDownload,
                                     contentDescription = null,
                                     modifier = Modifier.size(13.dp),
                                     tint = MaterialTheme.colorScheme.primary
@@ -515,7 +509,7 @@ private fun SoundListContent(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
-                                    imageVector = if (isCachedOffline) Icons.Filled.Check else Icons.Filled.CloudDownload,
+                                    imageVector = if (isCachedOffline) Icons.Filled.Check else AppIcons.CloudDownload,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(16.dp)
@@ -569,7 +563,7 @@ private fun ErrorStateView(message: String, onRetry: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Icon(
-                    Icons.Filled.CloudOff,
+                    AppIcons.CloudOff,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onErrorContainer,
                     modifier = Modifier.size(32.dp)
@@ -607,7 +601,7 @@ private fun EmptyStateCard(title: String, body: String) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    Icons.Filled.MusicNote,
+                    AppIcons.MusicNote,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(32.dp)

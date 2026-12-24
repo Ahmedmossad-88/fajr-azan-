@@ -7,12 +7,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import com.example.util.AppHttpClient
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.net.URLEncoder
-import java.util.concurrent.TimeUnit
 
 sealed interface OnlineSoundResult {
     data class Success(val items: List<SoundEntry>) : OnlineSoundResult
@@ -24,10 +23,6 @@ sealed interface OnlineSoundResult {
  * (sorted by popularity, filtered for MP3, resolving direct URLs in parallel).
  */
 object OnlineFreeSoundRepository {
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(6, TimeUnit.SECONDS)
-        .readTimeout(8, TimeUnit.SECONDS)
-        .build()
 
     suspend fun search(query: String): OnlineSoundResult = withContext(Dispatchers.IO) {
         val raw = query.trim().ifBlank { "bell" }
@@ -60,7 +55,7 @@ object OnlineFreeSoundRepository {
             .url(searchUrl)
             .header("User-Agent", "FajrAlarm/1.0")
             .build()
-        val bodyStr = client.newCall(req).execute().use { resp ->
+        val bodyStr = AppHttpClient.shared.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")
             resp.body?.string().orEmpty()
         }
@@ -100,7 +95,7 @@ object OnlineFreeSoundRepository {
                 .url(metaUrl)
                 .header("User-Agent", "FajrAlarm/1.0")
                 .build()
-            val jsonStr = client.newCall(req).execute().use { resp ->
+            val jsonStr = AppHttpClient.shared.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return null
                 resp.body?.string().orEmpty()
             }

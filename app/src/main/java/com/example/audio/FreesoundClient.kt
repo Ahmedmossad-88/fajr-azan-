@@ -3,48 +3,13 @@ package com.example.audio
 import com.example.BuildConfig
 import com.example.data.SoundEntry
 import com.example.data.SoundSource
-import com.squareup.moshi.Json
-import com.squareup.moshi.JsonClass
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import com.example.util.AppHttpClient
 import kotlinx.coroutines.CancellationException
-import retrofit2.Retrofit
-import retrofit2.converter.moshi.MoshiConverterFactory
-import retrofit2.http.GET
-import retrofit2.http.Query
-
-@JsonClass(generateAdapter = true)
-data class FreesoundPreviews(
-    @Json(name = "preview-hq-mp3") val previewHqMp3: String? = null,
-    @Json(name = "preview-lq-mp3") val previewLqMp3: String? = null
-)
-
-@JsonClass(generateAdapter = true)
-data class FreesoundItem(
-    val id: Long,
-    val name: String = "",
-    val username: String = "",
-    val duration: Double = 0.0,
-    val license: String = "",
-    val previews: FreesoundPreviews? = null
-)
-
-@JsonClass(generateAdapter = true)
-data class FreesoundSearchResponse(
-    val count: Int = 0,
-    val results: List<FreesoundItem> = emptyList()
-)
-
-interface FreesoundApi {
-    @GET("apiv2/search/text/")
-    suspend fun searchSounds(
-        @Query("query") query: String,
-        @Query("token") token: String,
-        @Query("filter") filter: String = "license:\"Creative Commons 0\" duration:[2 TO 180]",
-        @Query("fields") fields: String = "id,name,username,duration,license,previews",
-        @Query("page_size") pageSize: Int = 15
-    ): FreesoundSearchResponse
-}
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.Request
+import org.json.JSONObject
 
 sealed interface FreesoundSearchResult {
     data object KeyMissing : FreesoundSearchResult
@@ -52,41 +17,63 @@ sealed interface FreesoundSearchResult {
     data class Error(val message: String) : FreesoundSearchResult
 }
 
+/**
+ * Lightweight OkHttp + org.json Freesound CC0 client (zero Retrofit / Moshi / kotlin-reflect overhead).
+ */
 object FreesoundRepository {
     private const val PLACEHOLDER_KEY = "MY_FREESOUND_API_KEY"
-
-    private val api: FreesoundApi by lazy {
-        val moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
-        Retrofit.Builder()
-            .baseUrl("https://freesound.org/")
-            .addConverterFactory(MoshiConverterFactory.create(moshi))
-            .build()
-            .create(FreesoundApi::class.java)
-    }
 
     fun isConfigured(): Boolean {
         val key = BuildConfig.FREESOUND_API_KEY.trim()
         return key.isNotEmpty() && key != PLACEHOLDER_KEY
     }
 
-    suspend fun search(query: String): FreesoundSearchResult {
+    suspend fun search(query: String): FreesoundSearchResult = withContext(Dispatchers.IO) {
         val key = BuildConfig.FREESOUND_API_KEY.trim()
-        if (key.isEmpty() || key == PLACEHOLDER_KEY) return FreesoundSearchResult.KeyMissing
+        if (key.isEmpty() || key == PLACEHOLDER_KEY) return@withContext FreesoundSearchResult.KeyMissing
         val cleanQuery = query.trim().ifBlank { "adhan" }
-        return try {
-            val response = api.searchSounds(query = cleanQuery, token = key)
-            val entries = response.results.mapNotNull { item ->
-                val url = item.previews?.previewHqMp3 ?: item.previews?.previewLqMp3 ?: return@mapNotNull null
-                SoundEntry(
-                    id = "fs_${item.id}",
-                    source = SoundSource.FREESOUND,
-                    title = item.name.take(80),
-                    category = "Freesound CC0",
-                    durationSeconds = item.duration.toInt().coerceAtLeast(1),
-                    license = "CC0",
-                    attribution = item.username.ifBlank { "Freesound" },
-                    previewUrl = url
-                )
+        try {
+            val url = "https://freesound.org/apiv2/search/text/".toHttpUrl().newBuilder()
+                .addQueryParameter("query", cleanQuery)
+                .addQueryParameter("token", key)
+                .addQueryParameter("filter", "license:\"Creative Commons 0\" duration:[2 TO 180]")
+                .addQueryParameter("fields", "id,name,username,duration,license,previews")
+                .addQueryParameter("page_size", "15")
+                .build()
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", "FajrAlarm/2.0")
+                .build()
+            val body = AppHttpClient.shared.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    return@withContext FreesoundSearchResult.Error("HTTP ${resp.code}")
+                }
+                resp.body?.string().orEmpty()
+            }
+            val results = JSONObject(body).optJSONArray("results")
+            val entries = ArrayList<SoundEntry>()
+            if (results != null) {
+                for (i in 0 until results.length()) {
+                    val item = results.optJSONObject(i) ?: continue
+                    val previews = item.optJSONObject("previews")
+                    val previewUrl = previews?.optString("preview-hq-mp3").orEmpty()
+                        .ifBlank { previews?.optString("preview-lq-mp3").orEmpty() }
+                    if (previewUrl.isBlank()) continue
+                    val id = item.optLong("id", 0L)
+                    if (id == 0L) continue
+                    entries.add(
+                        SoundEntry(
+                            id = "fs_$id",
+                            source = SoundSource.FREESOUND,
+                            title = item.optString("name").take(80),
+                            category = "Freesound CC0",
+                            durationSeconds = item.optDouble("duration", 1.0).toInt().coerceAtLeast(1),
+                            license = "CC0",
+                            attribution = item.optString("username").ifBlank { "Freesound" },
+                            previewUrl = previewUrl
+                        )
+                    )
+                }
             }
             FreesoundSearchResult.Success(entries)
         } catch (e: CancellationException) {

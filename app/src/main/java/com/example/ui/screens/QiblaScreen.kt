@@ -29,14 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.RotateLeft
-import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.LocationCity
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.SensorsOff
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -88,6 +81,7 @@ import com.example.fajr.DEFAULT_CITY_PRESETS
 import com.example.qibla.CompassAccuracy
 import com.example.qibla.QiblaCompassReading
 import com.example.qibla.QiblaMath
+import com.example.ui.theme.AppIcons
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
@@ -219,7 +213,7 @@ fun QiblaScreen(
             onDismissRequest = { showCalibrationDialog = false },
             icon = {
                 Icon(
-                    imageVector = Icons.Filled.Tune,
+                    imageVector = AppIcons.Tune,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )
@@ -353,7 +347,7 @@ private fun QiblaTopHeader(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Explore,
+                    imageVector = AppIcons.Explore,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(26.dp)
@@ -375,7 +369,7 @@ private fun QiblaTopHeader(
                     modifier = Modifier.testTag("qibla_detect_gps_button")
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.MyLocation,
+                        imageVector = AppIcons.MyLocation,
                         contentDescription = stringResource(R.string.qibla_detect_gps),
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -385,7 +379,7 @@ private fun QiblaTopHeader(
                     modifier = Modifier.testTag("qibla_calibrate_button")
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Tune,
+                        imageVector = AppIcons.Tune,
                         contentDescription = stringResource(R.string.qibla_calibrate_title),
                         tint = when (accuracy) {
                             CompassAccuracy.HIGH -> MaterialTheme.colorScheme.secondary
@@ -418,7 +412,7 @@ private fun QiblaTopHeader(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.LocationCity,
+                        imageVector = AppIcons.LocationCity,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -514,7 +508,7 @@ private fun QiblaGuidanceBanner(reading: QiblaCompassReading) {
             if (!reading.sensorAvailable) {
                 val bearingInt = QiblaMath.formatDegreeInt(reading.qiblaBearingDegrees)
                 Icon(
-                    imageVector = Icons.Filled.Explore,
+                    imageVector = AppIcons.Explore,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )
@@ -542,7 +536,7 @@ private fun QiblaGuidanceBanner(reading: QiblaCompassReading) {
             } else {
                 val turnRight = delta >= 0f
                 Icon(
-                    imageVector = if (turnRight) Icons.AutoMirrored.Filled.RotateRight else Icons.AutoMirrored.Filled.RotateLeft,
+                    imageVector = if (turnRight) AppIcons.RotateRight else AppIcons.RotateLeft,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)
@@ -946,7 +940,7 @@ private fun SensorUnavailableCard() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Filled.SensorsOff,
+                imageVector = AppIcons.SensorsOff,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onErrorContainer
             )
