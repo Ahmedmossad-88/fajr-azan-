@@ -117,6 +117,24 @@
         "published": { "type": "boolean" }
       },
       "required": ["title", "category", "durationSeconds", "license", "attribution", "previewUrl", "published"]
+    },
+    "FajrLeaderboardEntry": {
+      "title": "Fajr Leaderboard Entry",
+      "description": "Opt-in morning wake-up streak and punctuality score shared with signed-in users and friend circles (zero PII/email).",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "description": "Public display name (1-50 chars, no email)." },
+        "cityName": { "type": "string", "description": "Optional city label (0-80 chars)." },
+        "currentStreak": { "type": "integer", "description": "Current consecutive wake-up streak in days." },
+        "bestStreak": { "type": "integer", "description": "All-time best wake-up streak in days." },
+        "totalWakes": { "type": "integer", "description": "Total completed morning wake-up missions." },
+        "avgDismissSeconds": { "type": "integer", "description": "Average seconds to complete wake-up mission." },
+        "punctualityScore": { "type": "integer", "description": "Composite morning punctuality and streak score." },
+        "circleCode": { "type": "string", "description": "Optional 6-character uppercase friend circle invite code." },
+        "lastWakeTimeLabel": { "type": "string", "description": "Formatted label of last completed wake-up time." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["displayName", "cityName", "currentStreak", "bestStreak", "totalWakes", "avgDismissSeconds", "punctualityScore", "circleCode", "lastWakeTimeLabel", "updatedAt"]
     }
   },
   "firestore": {
@@ -147,6 +165,10 @@
     "/sound_catalog/{soundId}": {
       "schema": { "$ref": "#/entities/CatalogSound" },
       "description": "Shared published royalty-free alarm sound metadata catalog (read-only for clients)."
+    },
+    "/fajr_leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/FajrLeaderboardEntry" },
+      "description": "Authenticated community and friend-circle Fajr streak & punctuality leaderboard."
     }
   }
 }

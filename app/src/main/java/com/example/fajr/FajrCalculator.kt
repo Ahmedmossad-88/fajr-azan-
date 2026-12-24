@@ -1,5 +1,6 @@
 package com.example.fajr
 
+import androidx.compose.runtime.Immutable
 import java.util.Calendar
 import java.util.TimeZone
 import kotlin.math.*
@@ -25,6 +26,7 @@ enum class FajrCalcMethod(
     }
 }
 
+@Immutable
 data class CityPreset(
     val id: String,
     val nameEn: String,
@@ -50,6 +52,7 @@ val DEFAULT_CITY_PRESETS = listOf(
     CityPreset("casablanca", "Casablanca, Morocco", "الدار البيضاء، المغرب", 33.5731, -7.5898, FajrCalcMethod.MWL)
 )
 
+@Immutable
 data class DailyDawnTimes(
     val fajrHour: Int,
     val fajrMinute: Int,

@@ -6,7 +6,7 @@ const {
   assertSucceeds
 } = require("@firebase/rules-unit-testing");
 
-const PROJECT_ID = "fajr-alarm-rules-test";
+const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
 const RULES = readFileSync("./firestore.rules", "utf8");
 const EMULATOR_HOST = process.env.FIRESTORE_EMULATOR_HOST?.split(":")[0] ?? "127.0.0.1";
 const EMULATOR_PORT = Number(process.env.FIRESTORE_EMULATOR_HOST?.split(":")[1] ?? "8085");
@@ -118,7 +118,7 @@ test("owner can create, partially update, and delete alarms with emergencyShutdo
   await assertFails(ref.update({ createdAt: new Date(Date.now() - 50000), updatedAt: new Date(Date.now() - 500) }));
   await assertFails(
     ref.update({
-      missions: ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8"],
+      missions: ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9"],
       updatedAt: new Date(Date.now() - 500)
     })
   );
@@ -205,3 +205,79 @@ test("owner can create profile, wake log, phrase, favorite sound, and wallpaper 
     })
   );
 });
+
+function validLeaderboardEntry(overrides = {}) {
+  const now = new Date(Date.now() - 1000);
+  return {
+    displayName: "Tariq",
+    cityName: "Cairo, Egypt",
+    currentStreak: 5,
+    bestStreak: 12,
+    totalWakes: 20,
+    avgDismissSeconds: 24,
+    punctualityScore: 1556,
+    circleCode: "FJR4K9",
+    lastWakeTimeLabel: "04:48 AM",
+    updatedAt: now,
+    ...overrides
+  };
+}
+
+test("fajr_leaderboard: unauthenticated users cannot read or write leaderboard scores", async () => {
+  const anonDb = testEnv.unauthenticatedContext().firestore();
+  await assertFails(anonDb.collection("fajr_leaderboard").orderBy("punctualityScore", "desc").limit(50).get());
+  await assertFails(anonDb.collection("fajr_leaderboard").where("circleCode", "==", "FJR4K9").get());
+  await assertFails(anonDb.doc("fajr_leaderboard/alice").set(validLeaderboardEntry()));
+});
+
+test("fajr_leaderboard: owner can sync streak & punctuality scores, friends can read/query, cross-user writes blocked", async () => {
+  const aliceDb = testEnv.authenticatedContext("alice").firestore();
+  const bobDb = testEnv.authenticatedContext("bob").firestore();
+
+  // Owner writes exact Kotlin payload (with circleCode and empty circleCode)
+  await assertSucceeds(aliceDb.doc("fajr_leaderboard/alice").set(validLeaderboardEntry()));
+  await assertSucceeds(
+    bobDb.doc("fajr_leaderboard/bob").set(
+      validLeaderboardEntry({ displayName: "Omar", currentStreak: 8, punctualityScore: 2100, circleCode: "FJR4K9" })
+    )
+  );
+
+  // Authenticated users can run exact Kotlin global & friends-circle queries
+  await assertSucceeds(
+    aliceDb.collection("fajr_leaderboard").orderBy("punctualityScore", "desc").limit(50).get()
+  );
+  await assertSucceeds(
+    aliceDb.collection("fajr_leaderboard").where("circleCode", "==", "FJR4K9").get()
+  );
+
+  // Leaving a circle sets circleCode to empty string
+  await assertSucceeds(
+    aliceDb.doc("fajr_leaderboard/alice").set(validLeaderboardEntry({ circleCode: "" }))
+  );
+
+  // Cross-user write & delete must be denied
+  await assertFails(
+    bobDb.doc("fajr_leaderboard/alice").set(validLeaderboardEntry({ displayName: "Hijacked" }))
+  );
+  await assertFails(bobDb.doc("fajr_leaderboard/alice").delete());
+
+  // Invalid bounds, bad circle codes, extra fields (e.g. email PII), and future timestamps rejected
+  await assertFails(
+    aliceDb.doc("fajr_leaderboard/alice").set(validLeaderboardEntry({ circleCode: "bad!" }))
+  );
+  await assertFails(
+    aliceDb.doc("fajr_leaderboard/alice").set(validLeaderboardEntry({ punctualityScore: 999999 }))
+  );
+  await assertFails(
+    aliceDb.doc("fajr_leaderboard/alice").set(validLeaderboardEntry({ email: "leak@example.com" }))
+  );
+  await assertFails(
+    aliceDb.doc("fajr_leaderboard/alice").set(
+      validLeaderboardEntry({ updatedAt: new Date(Date.now() + 60 * 60 * 1000) })
+    )
+  );
+
+  // Owner opt-out delete succeeds
+  await assertSucceeds(aliceDb.doc("fajr_leaderboard/alice").delete());
+});
+

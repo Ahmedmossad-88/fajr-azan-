@@ -1,6 +1,11 @@
 package com.example.ui.screens
 
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +23,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
@@ -42,10 +49,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -55,7 +69,13 @@ import com.example.data.AlarmMode
 import com.example.data.MissionConfig
 import com.example.data.MissionDifficulty
 import com.example.data.MissionType
+import com.example.missions.PhotoReferenceCaptureDialog
+import com.example.missions.PhotoSimilarityMatcher
 import com.example.missions.missionTitle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,8 +89,10 @@ fun AlarmEditorSheet(
     onSave: (AlarmItem) -> Unit,
     onDelete: (String) -> Unit,
     onOpenSoundPicker: () -> Unit,
-    onPreviewMissions: (List<MissionConfig>) -> Unit
+    onPreviewMissions: (List<MissionConfig>, String) -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var label by remember { mutableStateOf(initialAlarm?.label ?: "Alarm") }
     var mode by remember { mutableStateOf(initialAlarm?.mode ?: AlarmMode.FIXED) }
@@ -83,7 +105,33 @@ fun AlarmEditorSheet(
     var volumeLock by remember { mutableStateOf(initialAlarm?.volumeLock ?: true) }
     var snoozeLimit by remember { mutableIntStateOf(initialAlarm?.snoozeLimit ?: 1) }
     var emergencyShutdownMinutes by remember { mutableIntStateOf(if (initialAlarm?.emergencyShutdownMinutes == 10) 10 else 5) }
+    var wakeUpCheckMinutes by remember { mutableIntStateOf(initialAlarm?.wakeUpCheckMinutes ?: 0) }
     var barcodeValue by remember { mutableStateOf(initialAlarm?.barcodeValue.orEmpty()) }
+    var photoRefPath by remember { mutableStateOf(initialAlarm?.photoRefPath.orEmpty()) }
+    var showPhotoCaptureDialog by remember { mutableStateOf(false) }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val savedPath = withContext(Dispatchers.IO) {
+                    PhotoSimilarityMatcher.copyUriToRefPhoto(context, uri)
+                }
+                if (!savedPath.isNullOrBlank()) {
+                    photoRefPath = savedPath
+                }
+            }
+        }
+    }
+
+    val photoThumb by produceState<ImageBitmap?>(initialValue = null, photoRefPath) {
+        value = withContext(Dispatchers.IO) {
+            if (photoRefPath.isNotBlank() && File(photoRefPath).exists()) {
+                BitmapFactory.decodeFile(photoRefPath)?.asImageBitmap()
+            } else null
+        }
+    }
 
     val repeatDays = remember {
         mutableStateListOf<Int>().apply {
@@ -270,7 +318,7 @@ fun AlarmEditorSheet(
                 ) {
                     Text(stringResource(R.string.missions_section_title), style = MaterialTheme.typography.titleSmall)
                     TextButton(
-                        onClick = { onPreviewMissions(selectedMissions.toList()) },
+                        onClick = { onPreviewMissions(selectedMissions.toList(), photoRefPath) },
                         modifier = Modifier.testTag("editor_preview_mission_btn")
                     ) {
                         Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -323,6 +371,63 @@ fun AlarmEditorSheet(
                                         .padding(top = 6.dp)
                                         .testTag("editor_barcode_input")
                                 )
+                            } else if (existing != null && mType == MissionType.PHOTO) {
+                                Column(
+                                    modifier = Modifier.padding(top = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    val thumb = photoThumb
+                                    if (thumb != null) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Image(
+                                                bitmap = thumb,
+                                                contentDescription = stringResource(R.string.mission_photo_target_label),
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .size(56.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.mission_photo_saved_badge),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = { showPhotoCaptureDialog = true },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(48.dp)
+                                                .testTag("editor_photo_capture_btn")
+                                        ) {
+                                            Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(stringResource(R.string.mission_photo_take_target), maxLines = 1)
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                photoPickerLauncher.launch(
+                                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                                )
+                                            },
+                                            modifier = Modifier
+                                                .height(48.dp)
+                                                .testTag("editor_photo_gallery_btn")
+                                        ) {
+                                            Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(stringResource(R.string.mission_photo_pick_gallery))
+                                        }
+                                    }
+                                }
                             } else if (existing != null && mType != MissionType.TYPING) {
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -419,6 +524,33 @@ fun AlarmEditorSheet(
                             )
                         }
                     }
+                    // Alarmy-style Wake-Up Check selector
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = stringResource(R.string.wake_check_label),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(
+                                0 to R.string.wake_check_off,
+                                3 to R.string.wake_check_3m,
+                                5 to R.string.wake_check_5m,
+                                10 to R.string.wake_check_10m
+                            ).forEach { (mins, resId) ->
+                                FilterChip(
+                                    selected = wakeUpCheckMinutes == mins,
+                                    onClick = { wakeUpCheckMinutes = mins },
+                                    label = { Text(stringResource(resId)) },
+                                    modifier = Modifier.testTag("editor_wake_check_${mins}m")
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -449,7 +581,9 @@ fun AlarmEditorSheet(
                             volumeLock = volumeLock,
                             snoozeLimit = snoozeLimit,
                             emergencyShutdownMinutes = emergencyShutdownMinutes,
+                            wakeUpCheckMinutes = wakeUpCheckMinutes,
                             barcodeValue = barcodeValue.trim(),
+                            photoRefPath = photoRefPath,
                             missions = selectedMissions.toList()
                         )
                         onSave(updated)
@@ -463,5 +597,15 @@ fun AlarmEditorSheet(
                 }
             }
         }
+    }
+
+    if (showPhotoCaptureDialog) {
+        PhotoReferenceCaptureDialog(
+            onCaptured = { savedPath ->
+                photoRefPath = savedPath
+                showPhotoCaptureDialog = false
+            },
+            onDismiss = { showPhotoCaptureDialog = false }
+        )
     }
 }

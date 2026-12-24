@@ -199,4 +199,166 @@
     <string name="timer_presets_title">Quick Timers</string>
     <string name="timer_sound_label">Alert Sound</string>
     <string name="sounds_tab_online_free">Online Free</string>
+    <string name="sounds_tab_islamic">Athan &amp; Quran</string>
+    <string name="filter_all">All</string>
+    <string name="filter_athan">Athan</string>
+    <string name="filter_quran">Quran</string>
+    <string name="filter_alert">Alert</string>
+    <string name="toggle_theme_desc">Switch Light / Dark Mode</string>
+
+    <!-- Qibla Compass -->
+    <string name="nav_qibla">Qibla</string>
+    <string name="qibla_title">Qibla Compass</string>
+    <string name="qibla_facing">Facing Qibla</string>
+    <string name="qibla_turn_right">Turn right %1$d°</string>
+    <string name="qibla_turn_left">Turn left %1$d°</string>
+    <string name="qibla_bearing_label">Qibla Angle</string>
+    <string name="qibla_heading_label">Heading</string>
+    <string name="qibla_distance_label">To Kaaba</string>
+    <string name="qibla_km_format">%1$s km</string>
+    <string name="qibla_accuracy_high">High accuracy</string>
+    <string name="qibla_accuracy_medium">Medium accuracy</string>
+    <string name="qibla_accuracy_low">Calibrate compass</string>
+    <string name="qibla_calibrate_title">Compass Calibration</string>
+    <string name="qibla_calibrate_body">Move your phone slowly in a figure-8 motion a few times away from metal objects or magnetic phone cases, and hold it flat and level.</string>
+    <string name="qibla_no_sensor_title">Compass sensor unavailable</string>
+    <string name="qibla_no_sensor_body">This device does not have a magnetic compass sensor. The dial shows the exact Qibla bearing relative to True North for your selected location.</string>
+    <string name="qibla_choose_city">Change City</string>
+    <string name="qibla_detect_gps">Detect GPS</string>
+    <string name="qibla_flat_hint">Hold phone flat &amp; away from magnets</string>
+    <string name="qibla_true_north_note">True North corrected</string>
+    <string name="qibla_compass_desc">Qibla compass dial pointing toward the Kaaba in Makkah</string>
+
+    <!-- Daily Quran Verse Widget -->
+    <string name="daily_verse_title">Daily Quran Verse</string>
+    <string name="daily_verse_listen">Listen</string>
+    <string name="daily_verse_stop">Stop</string>
+    <string name="daily_verse_loading">Loading…</string>
+    <string name="daily_verse_next">Another verse</string>
+
+    <!-- Photo-Match Mission -->
+    <string name="mission_photo">Photo Match</string>
+    <string name="mission_photo_match_instruction">Go to your saved spot and take a matching photo</string>
+    <string name="mission_photo_any_instruction">Get out of bed, turn on a light, and snap a bright photo</string>
+    <string name="mission_photo_target_label">Target</string>
+    <string name="mission_photo_capture_action">Snap &amp; Verify</string>
+    <string name="mission_photo_verified">Photo matched! Good morning.</string>
+    <string name="mission_photo_try_again">Not matching yet — aim at the same spot</string>
+    <string name="mission_photo_too_dark">Too dark! Turn on the lights and try again</string>
+    <string name="mission_photo_register_title">Register Target Photo</string>
+    <string name="mission_photo_register_desc">Photograph a place outside your bed (like your wudu sink, prayer mat, or coffee spot) to force yourself up.</string>
+    <string name="mission_photo_take_target">Save Target Photo</string>
+    <string name="mission_photo_pick_gallery">Gallery</string>
+    <string name="mission_photo_saved_badge">Target photo ready</string>
+
+    <!-- Wake-Up Check -->
+    <string name="wake_check_label">Wake-Up Check</string>
+    <string name="wake_check_off">Off</string>
+    <string name="wake_check_3m">3m</string>
+    <string name="wake_check_5m">5m</string>
+    <string name="wake_check_10m">10m</string>
+    <string name="wake_check_title">Wake-Up Check</string>
+    <string name="wake_check_prompt">Are you really awake?</string>
+    <string name="wake_check_subtext">Alarm will ring again if you don\'t confirm</string>
+    <string name="wake_check_confirm_btn">Yes, I\'m Awake!</string>
+
+    <!-- Quick Power-Nap Alarm -->
+    <string name="quick_nap_chip">Quick Nap</string>
+    <string name="quick_nap_title">Quick Power-Nap</string>
+    <string name="quick_nap_subtitle">Set a one-time alarm in minutes without cluttering your schedule.</string>
+    <string name="quick_nap_mission_label">Wake-Up Mission</string>
+    <string name="quick_nap_none">No mission</string>
+    <string name="quick_nap_set_action">Set Quick Nap</string>
+    <string name="quick_nap_default_label">Power Nap</string>
+
+    <!-- Sleep Sounds -->
+    <string name="tab_mode_timer">Timer</string>
+    <string name="tab_mode_sleep">Sleep Sounds</string>
+    <string name="sleep_sounds_subtitle">Offline ambient soundscapes &amp; calming Quran with gentle fade-out</string>
+    <string name="sleep_timer_duration_label">Auto-Stop Timer</string>
+    <string name="sleep_play_action">Start Sleep Sound</string>
+    <string name="sleep_stop_action">Stop Sound</string>
+    <string name="sleep_offline_badge">Offline</string>
+    <string name="sleep_quran_badge">Quran</string>
+
+    <!-- Heavy-Sleeper Boosters & Inactivity Guard -->
+    <string name="mission_inactivity_alert">Inactivity detected! Volume boosted to maximum — keep solving!</string>
+    <string name="boosters_section_title">Heavy-Sleeper Alarm Boosters</string>
+    <string name="booster_extra_loud_title">Extra-Loud Audio Booster</string>
+    <string name="booster_extra_loud_desc">Applies hardware LoudnessEnhancer gain on top of 100% alarm volume.</string>
+    <string name="booster_spoken_greeting_title">Spoken Time &amp; Morning Greeting</string>
+    <string name="booster_spoken_greeting_desc">Announces the current time and an Islamic wake-up greeting while ringing.</string>
+    <string name="booster_inactivity_title">Mission Inactivity Guard (25s)</string>
+    <string name="booster_inactivity_desc">Automatically escalates alarm volume to max if you stop interacting during a mission.</string>
+
+    <!-- Morning Briefing & Adhkar / Tasbih -->
+    <string name="morning_briefing_title">Sabah Al-Khair! You\'re Awake</string>
+    <string name="morning_briefing_streak">Streak: %1$d days • Best: %2$d • Total: %3$d</string>
+    <string name="morning_dhikr_prompt">Morning Dhikr (tap to recite)</string>
+    <string name="morning_dhikr_done">Masha\'Allah! Morning Dhikr completed</string>
+    <string name="morning_briefing_open_app">Open App</string>
+    <string name="morning_briefing_done">Done</string>
+    <string name="adhkar_tasbih_title">Adhkar &amp; Digital Tasbih</string>
+    <string name="adhkar_morning">Morning</string>
+    <string name="adhkar_evening">Evening</string>
+    <string name="adhkar_tasbih">Tasbih</string>
+    <string name="tasbih_tap_hint">Tap to count</string>
+    <string name="tasbih_session_total">Session total: %1$d</string>
+    <string name="adhkar_chip_label">Adhkar &amp; Tasbih</string>
+
+    <!-- Fajr Leaderboard & Analytics -->
+    <string name="leaderboard_title">Fajr Streak Leaderboard</string>
+    <string name="leaderboard_subtitle">Top consistent Fajr risers in the community</string>
+    <string name="leaderboard_your_streak">Your streak: %1$d days (Best: %2$d)</string>
+    <string name="leaderboard_opt_in_label">Show my name &amp; streak on leaderboard</string>
+    <string name="leaderboard_signin_prompt">Sign in with Google to view the community Fajr leaderboard and sync your streak.</string>
+    <string name="leaderboard_empty">Be the first on the leaderboard! Complete a wake-up mission to appear here.</string>
+    <string name="leaderboard_you_badge">You</string>
+    <string name="leaderboard_view_all">View All</string>
+    <string name="leaderboard_chip_label">Leaderboard</string>
+    <string name="insights_weekly_chart_title">7-Day Wake Consistency</string>
+    <string name="insights_weekly_active_days">%1$d / 7 days</string>
+    <string name="insights_emergency_badge">Emergency</string>
+    <string name="action_sign_in_short">Sign in</string>
+    <string name="settings_cities_btn">Cities</string>
+
+    <!-- Home Screen Widget -->
+    <string name="widget_name">Fajr Prayer &amp; Alarm</string>
+    <string name="widget_description">Shows next prayer time, Fajr time, next alarm, and today\'s Quran verse.</string>
+
+    <!-- First-Launch Setup Wizard -->
+    <string name="onboarding_step_indicator">Step %1$d of %2$d</string>
+    <string name="onboarding_welcome_title">Welcome to Fajr Alarm</string>
+    <string name="onboarding_welcome_body">Choose your city or detect GPS so prayer times, Qibla direction, and Fajr alarms stay accurate offline.</string>
+    <string name="onboarding_perms_title">Never Miss Fajr</string>
+    <string name="onboarding_perms_body">Enable these key Android alarm permissions so alarms always ring over the lock screen.</string>
+    <string name="onboarding_ready_title">Ready for Heavy Sleepers</string>
+    <string name="onboarding_ready_body">Customize your wake-up boosters and create your daily Fajr alarm in one tap.</string>
+    <string name="onboarding_create_fajr_btn">Create My Fajr Alarm</string>
+    <string name="onboarding_skip_btn">Skip</string>
+    <string name="onboarding_next_btn">Next</string>
+    <string name="onboarding_back_btn">Back</string>
+    <string name="onboarding_rerun_btn">Setup</string>
+
+    <!-- Fajr Leaderboard Screen & Friends Circle -->
+    <string name="leaderboard_your_standing">Your Standing</string>
+    <string name="leaderboard_punctuality_label">Punctuality</string>
+    <string name="leaderboard_sync_now">Sync Score</string>
+    <string name="leaderboard_share_action">Invite Friends</string>
+    <string name="leaderboard_share_title">Share Fajr Challenge</string>
+    <string name="leaderboard_copy_code">Copy Code</string>
+    <string name="leaderboard_scope_global">Global</string>
+    <string name="leaderboard_scope_friends">Friends</string>
+    <string name="leaderboard_sort_punctuality">Punctuality</string>
+    <string name="leaderboard_sort_streak">Streak</string>
+    <string name="leaderboard_sort_speed">Fastest</string>
+    <string name="leaderboard_signin_title">Compete on Morning Punctuality</string>
+    <string name="leaderboard_friends_empty">No friends in this circle yet. Share your 6-character code to compete together!</string>
+    <string name="leaderboard_circle_title">Friends Circle</string>
+    <string name="leaderboard_circle_subtitle">Create or join a private 6-character circle to compete with friends on Fajr punctuality.</string>
+    <string name="leaderboard_circle_active_label">Active Circle Code</string>
+    <string name="leaderboard_circle_create">Create Friends Circle</string>
+    <string name="leaderboard_circle_join">Join</string>
+    <string name="leaderboard_circle_leave">Leave Circle</string>
+    <string name="leaderboard_circle_code_hint">Enter 6-char code (e.g. FJR4K9)</string>
 </resources>

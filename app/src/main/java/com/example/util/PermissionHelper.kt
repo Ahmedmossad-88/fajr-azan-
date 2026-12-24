@@ -11,8 +11,10 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.compose.runtime.Immutable
 import androidx.core.content.ContextCompat
 
+@Immutable
 data class ReliabilityStatus(
     val notificationsGranted: Boolean,
     val exactAlarmGranted: Boolean,

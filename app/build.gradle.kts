@@ -1,4 +1,5 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.util.Properties
 
 plugins {
   alias(libs.plugins.android.application)
@@ -16,23 +17,23 @@ android {
     applicationId = "com.aistudio.fajralarm.kxmqpz"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 2
+    versionName = "2.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-    val envFile = rootProject.file(".env")
-    val envFreesoundKey = if (envFile.exists()) {
-      envFile.readLines()
-        .firstOrNull { it.trim().startsWith("FREESOUND_API_KEY=") }
-        ?.substringAfter("=")
-        ?.trim()
-        ?.trim('"')
-        ?: ""
-    } else {
-      System.getenv("FREESOUND_API_KEY")?.trim()?.trim('"') ?: ""
+    val envProps = Properties().apply {
+      val envFile = rootProject.file(".env")
+      if (envFile.exists()) {
+        envFile.inputStream().use { load(it) }
+      }
     }
-    buildConfigField("String", "FREESOUND_API_KEY", "\"${envFreesoundKey.replace("\"", "")}\"")
+    val rawFreesoundKey = (envProps.getProperty("FREESOUND_API_KEY")
+      ?: System.getenv("FREESOUND_API_KEY")
+      ?: "").trim().trim('"')
+    val resolvedFreesoundKey = if (rawFreesoundKey == "MY_FREESOUND_API_KEY") "" else rawFreesoundKey
+    val escapedFreesoundKey = resolvedFreesoundKey.replace("\\", "\\\\").replace("\"", "\\\"")
+    buildConfigField("String", "FREESOUND_API_KEY", "\"$escapedFreesoundKey\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -120,19 +121,19 @@ dependencies {
   // implementation(libs.androidx.navigation.compose)
   implementation(libs.androidx.room.ktx)
   implementation(libs.androidx.room.runtime)
-  implementation(libs.coil.compose)
+  // implementation(libs.coil.compose)
   implementation(libs.converter.moshi)
-  implementation(libs.firebase.ai)
+  // implementation(libs.firebase.ai)
   implementation(libs.firebase.firestore)
   implementation(libs.firebase.auth)
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)
-  implementation(libs.firebase.appcheck.recaptcha)
-  implementation(libs.firebase.appcheck.debug)
+  // implementation(libs.firebase.appcheck.recaptcha)
+  // implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
-  implementation(libs.logging.interceptor)
+  // implementation(libs.logging.interceptor)
   implementation(libs.moshi.kotlin)
   implementation(libs.okhttp)
   // implementation(libs.play.services.location)

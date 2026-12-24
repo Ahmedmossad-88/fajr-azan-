@@ -1,7 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -18,25 +18,38 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WbTwilight
@@ -45,36 +58,56 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.AlarmItem
 import com.example.data.AlarmMode
 import com.example.data.MissionType
-import com.example.fajr.DailyDawnTimes
+import com.example.ui.DailyVerseUiState
 import com.example.ui.MainUiState
+import com.example.ui.theme.IslamicHeroDeepEmerald
+import com.example.ui.theme.IslamicHeroMidEmerald
+import com.example.ui.theme.IslamicHeroNightTeal
+import com.example.ui.theme.IslamicMakkahGold
 import com.example.util.ReliabilityStatus
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import kotlin.math.cos
+import kotlin.math.sin
 
 private data class PrayerSlot(
     val mode: AlarmMode,
@@ -87,14 +120,25 @@ private data class PrayerSlot(
 @Composable
 fun AlarmsScreen(
     state: MainUiState,
+    dailyVerse: DailyVerseUiState,
     reliability: ReliabilityStatus,
+    isDarkTheme: Boolean,
+    isArabic: Boolean,
+    listState: LazyListState = rememberLazyListState(),
+    onToggleTheme: () -> Unit,
+    onToggleVersePlay: () -> Unit,
+    onNextVerse: () -> Unit,
     onToggleAlarm: (AlarmItem, Boolean) -> Unit,
     onEditAlarm: (AlarmItem) -> Unit,
     onCreateCustomAlarm: () -> Unit,
     onQuickPreset: (AlarmMode, Int, String, Int, Int) -> Unit,
+    onQuickNap: (Int, String, MissionType?) -> Unit,
     onRefreshPrayers: () -> Unit,
-    onOpenReliability: () -> Unit
+    onOpenReliability: () -> Unit,
+    onOpenAdhkar: () -> Unit,
+    onOpenLeaderboard: () -> Unit
 ) {
+    var showQuickNapSheet by remember { mutableStateOf(false) }
     val prayerSlots = remember(state.dawnTimes) {
         val d = state.dawnTimes
         listOf(
@@ -111,58 +155,76 @@ fun AlarmsScreen(
         prayerSlots.firstOrNull { it.timeMillis > now } ?: prayerSlots.first()
     }
 
-    val resolvedTimes = remember(state.alarms, state.prefs.latitude, state.prefs.longitude, state.prefs.calcMethod) {
-        state.alarms.associate { alarm ->
-            alarm.id to alarm.formatResolvedTime(
-                state.prefs.latitude,
-                state.prefs.longitude,
-                state.prefs.calcMethod
-            )
-        }
-    }
-
-    val nextAlarmMillis = remember(state.alarms, state.prefs.latitude, state.prefs.longitude, state.prefs.calcMethod) {
-        state.alarms.filter { it.enabled }
-            .minOfOrNull { it.resolveNextTriggerMillis(state.prefs.latitude, state.prefs.longitude, state.prefs.calcMethod) }
-    }
+    val resolvedTimes = state.resolvedTimeByAlarmId
+    val nextAlarmMillis = state.nextAlarmMillis
 
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Serene Athan & Next Prayer Hero Card
+        // Ultra-fast GPU Islamic Emerald & Makkah Gold Hero Card (zero bitmap decode cost!)
         item(key = "hero") {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.dawn_horizon_art_1798117746387),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.matchParentSize()
-                )
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color(0xFF0C1829).copy(alpha = 0.72f),
-                                    Color(0xFF0C1829).copy(alpha = 0.88f)
-                                )
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                IslamicHeroDeepEmerald,
+                                IslamicHeroMidEmerald,
+                                IslamicHeroNightTeal
                             )
                         )
-                )
+                    )
+                    .drawBehind {
+                        // Subtle golden Islamic geometric halo & crescent accent
+                        val haloCenter = Offset(size.width * 0.86f, size.height * 0.22f)
+                        val r = size.minDimension * 0.42f
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(IslamicMakkahGold.copy(alpha = 0.22f), Color.Transparent),
+                                center = haloCenter,
+                                radius = r * 1.45f
+                            ),
+                            radius = r * 1.45f,
+                            center = haloCenter
+                        )
+                        drawCircle(
+                            color = IslamicMakkahGold.copy(alpha = 0.14f),
+                            radius = r,
+                            center = haloCenter,
+                            style = Stroke(width = 1.2.dp.toPx())
+                        )
+                        drawCircle(
+                            color = IslamicMakkahGold.copy(alpha = 0.08f),
+                            radius = r * 0.68f,
+                            center = haloCenter,
+                            style = Stroke(width = 1.dp.toPx())
+                        )
+                        for (k in 0 until 8) {
+                            val rad = Math.toRadians(k * 45.0)
+                            drawLine(
+                                color = IslamicMakkahGold.copy(alpha = 0.10f),
+                                start = haloCenter,
+                                end = Offset(
+                                    haloCenter.x + (r * cos(rad)).toFloat(),
+                                    haloCenter.y + (r * sin(rad)).toFloat()
+                                ),
+                                strokeWidth = 1.dp.toPx()
+                            )
+                        }
+                    }
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -189,7 +251,7 @@ fun AlarmsScreen(
                                 )
                             }
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             Surface(
                                 color = Color.White.copy(alpha = 0.16f),
                                 shape = RoundedCornerShape(10.dp)
@@ -200,6 +262,16 @@ fun AlarmsScreen(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color.White,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = onToggleTheme,
+                                modifier = Modifier.testTag("quick_theme_toggle_btn")
+                            ) {
+                                Icon(
+                                    imageVector = if (isDarkTheme) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                                    contentDescription = stringResource(R.string.toggle_theme_desc),
+                                    tint = Color(0xFFFFE4A8)
                                 )
                             }
                             IconButton(
@@ -267,6 +339,16 @@ fun AlarmsScreen(
             }
         }
 
+        // Daily Quran Verse Morning Widget with Audio Recitation
+        item(key = "daily_quran_verse") {
+            DailyQuranVerseCard(
+                dailyVerse = dailyVerse,
+                isArabic = isArabic,
+                onTogglePlay = onToggleVersePlay,
+                onNextVerse = onNextVerse
+            )
+        }
+
         // Compact Reliability Indicator
         item(key = "reliability") {
             if (!reliability.allCriticalReady) {
@@ -326,8 +408,11 @@ fun AlarmsScreen(
             }
         }
 
-        // Quick Alarm Presets (Normal Alarm + Prayers!)
+        // Quick Companion & Alarm Presets (Adhkar, Leaderboard, Quick Nap, Prayers)
         item(key = "presets") {
+            val morningPresetLabel = stringResource(R.string.preset_normal_9am)
+            val tahajjudPresetLabel = stringResource(R.string.preset_tahajjud)
+            val fajrPresetLabel = stringResource(R.string.prayer_fajr)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -335,25 +420,57 @@ fun AlarmsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 AssistChip(
+                    onClick = onOpenAdhkar,
+                    label = { Text(stringResource(R.string.adhkar_chip_label)) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    modifier = Modifier.testTag("dashboard_adhkar_chip")
+                )
+                AssistChip(
+                    onClick = onOpenLeaderboard,
+                    label = { Text(stringResource(R.string.leaderboard_chip_label)) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.EmojiEvents,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = IslamicMakkahGold
+                        )
+                    },
+                    modifier = Modifier.testTag("dashboard_leaderboard_chip")
+                )
+                AssistChip(
+                    onClick = { showQuickNapSheet = true },
+                    label = { Text(stringResource(R.string.quick_nap_chip)) },
+                    leadingIcon = { Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary) },
+                    modifier = Modifier.testTag("preset_quick_nap_chip")
+                )
+                AssistChip(
                     onClick = onCreateCustomAlarm,
                     label = { Text(stringResource(R.string.preset_normal_custom)) },
                     leadingIcon = { Icon(Icons.Default.Alarm, contentDescription = null, modifier = Modifier.size(16.dp)) },
                     modifier = Modifier.testTag("preset_custom_chip")
                 )
                 AssistChip(
-                    onClick = { onQuickPreset(AlarmMode.FIXED, 0, "Morning Alarm", 9, 0) },
-                    label = { Text(stringResource(R.string.preset_normal_9am)) },
+                    onClick = { onQuickPreset(AlarmMode.FIXED, 0, morningPresetLabel, 9, 0) },
+                    label = { Text(morningPresetLabel) },
                     leadingIcon = { Icon(Icons.Default.WbSunny, contentDescription = null, modifier = Modifier.size(16.dp)) },
                     modifier = Modifier.testTag("preset_9am_chip")
                 )
                 AssistChip(
-                    onClick = { onQuickPreset(AlarmMode.FAJR, -45, "Tahajjud", 4, 0) },
-                    label = { Text(stringResource(R.string.preset_tahajjud)) },
+                    onClick = { onQuickPreset(AlarmMode.FAJR, -45, tahajjudPresetLabel, 4, 0) },
+                    label = { Text(tahajjudPresetLabel) },
                     leadingIcon = { Icon(Icons.Default.Bedtime, contentDescription = null, modifier = Modifier.size(16.dp)) },
                     modifier = Modifier.testTag("preset_tahajjud_chip")
                 )
                 AssistChip(
-                    onClick = { onQuickPreset(AlarmMode.FAJR, 0, "Fajr", 5, 0) },
+                    onClick = { onQuickPreset(AlarmMode.FAJR, 0, fajrPresetLabel, 5, 0) },
                     label = { Text(stringResource(R.string.preset_fajr)) },
                     leadingIcon = { Icon(Icons.Default.WbTwilight, contentDescription = null, modifier = Modifier.size(16.dp)) },
                     modifier = Modifier.testTag("preset_fajr_chip")
@@ -419,6 +536,335 @@ fun AlarmsScreen(
                     onToggle = { enabled -> onToggleAlarm(alarm, enabled) },
                     onClick = { onEditAlarm(alarm) }
                 )
+            }
+        }
+    }
+
+    if (showQuickNapSheet) {
+        QuickNapBottomSheet(
+            onDismiss = { showQuickNapSheet = false },
+            onConfirm = { mins, label, mission ->
+                onQuickNap(mins, label, mission)
+                showQuickNapSheet = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QuickNapBottomSheet(
+    onDismiss: () -> Unit,
+    onConfirm: (Int, String, MissionType?) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var selectedMinutes by remember { mutableIntStateOf(20) }
+    var selectedMission by remember { mutableStateOf<MissionType?>(MissionType.SHAKE) }
+    val defaultNapLabel = stringResource(R.string.quick_nap_default_label)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(Icons.Default.Bolt, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text(
+                    text = stringResource(R.string.quick_nap_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Text(
+                text = stringResource(R.string.quick_nap_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            // Duration pills
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(10, 15, 20, 30, 45, 60).forEach { mins ->
+                    FilterChip(
+                        selected = selectedMinutes == mins,
+                        onClick = { selectedMinutes = mins },
+                        label = { Text("+${mins}m") },
+                        modifier = Modifier.testTag("quick_nap_${mins}m")
+                    )
+                }
+            }
+
+            // Optional mission selector
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.quick_nap_mission_label),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = selectedMission == null,
+                        onClick = { selectedMission = null },
+                        label = { Text(stringResource(R.string.quick_nap_none)) }
+                    )
+                    FilterChip(
+                        selected = selectedMission == MissionType.SHAKE,
+                        onClick = { selectedMission = MissionType.SHAKE },
+                        label = { Text(stringResource(R.string.mission_shake)) }
+                    )
+                    FilterChip(
+                        selected = selectedMission == MissionType.MATH,
+                        onClick = { selectedMission = MissionType.MATH },
+                        label = { Text(stringResource(R.string.mission_math)) }
+                    )
+                    FilterChip(
+                        selected = selectedMission == MissionType.PHOTO,
+                        onClick = { selectedMission = MissionType.PHOTO },
+                        label = { Text(stringResource(R.string.mission_photo)) }
+                    )
+                }
+            }
+
+            Button(
+                onClick = { onConfirm(selectedMinutes, defaultNapLabel, selectedMission) },
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .testTag("quick_nap_confirm_btn")
+            ) {
+                Icon(Icons.Default.Alarm, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "${stringResource(R.string.quick_nap_set_action)} (+${selectedMinutes}m)",
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DailyQuranVerseCard(
+    dailyVerse: DailyVerseUiState,
+    isArabic: Boolean,
+    onTogglePlay: () -> Unit,
+    onNextVerse: () -> Unit
+) {
+    val verse = dailyVerse.verse
+    val isActive = dailyVerse.isPlaying || dailyVerse.isLoadingAudio
+    val borderColor by animateColorAsState(
+        targetValue = if (isActive) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.outlineVariant
+        },
+        label = "daily_verse_border"
+    )
+    val buttonContainer by animateColorAsState(
+        targetValue = if (dailyVerse.isPlaying) {
+            MaterialTheme.colorScheme.secondary
+        } else {
+            MaterialTheme.colorScheme.primary
+        },
+        label = "daily_verse_btn_bg"
+    )
+    val buttonContent = if (dailyVerse.isPlaying) {
+        MaterialTheme.colorScheme.onSecondary
+    } else {
+        MaterialTheme.colorScheme.onPrimary
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("daily_quran_verse_card"),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        border = BorderStroke(if (isActive) 1.5.dp else 1.dp, borderColor)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = CircleShape,
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                    Column {
+                        Text(
+                            text = stringResource(R.string.daily_verse_title),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = verse.referenceLabel(isArabic),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                IconButton(
+                    onClick = onNextVerse,
+                    modifier = Modifier.testTag("daily_verse_next_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.SkipNext,
+                        contentDescription = stringResource(R.string.daily_verse_next),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            // Authentic Quranic Arabic text always rendered RTL with generous line height
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "﴿ ${verse.arabicText} ﴾",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = 20.sp,
+                            lineHeight = 34.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                            .testTag("daily_verse_arabic_text")
+                    )
+                }
+            }
+
+            if (!isArabic) {
+                Text(
+                    text = "“${verse.englishTranslation}”",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = if (isArabic) verse.reciterAr else verse.reciterEn,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(Modifier.width(8.dp))
+
+                Surface(
+                    onClick = onTogglePlay,
+                    shape = RoundedCornerShape(14.dp),
+                    color = buttonContainer,
+                    modifier = Modifier.testTag("daily_verse_play_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .height(48.dp)
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (dailyVerse.isLoadingAudio) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = buttonContent,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = if (dailyVerse.isPlaying) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                                contentDescription = if (dailyVerse.isPlaying) {
+                                    stringResource(R.string.daily_verse_stop)
+                                } else {
+                                    stringResource(R.string.daily_verse_listen)
+                                },
+                                tint = buttonContent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Text(
+                            text = when {
+                                dailyVerse.isLoadingAudio -> stringResource(R.string.daily_verse_loading)
+                                dailyVerse.isPlaying -> stringResource(R.string.daily_verse_stop)
+                                else -> stringResource(R.string.daily_verse_listen)
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = buttonContent
+                        )
+                    }
+                }
             }
         }
     }
@@ -530,6 +976,30 @@ private fun AlarmCard(
                             modifier = Modifier.size(15.dp)
                         )
                     }
+                    if (alarm.wakeUpCheckMinutes > 0) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.VerifiedUser,
+                                    contentDescription = stringResource(R.string.wake_check_title),
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = "${alarm.wakeUpCheckMinutes}m",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(
@@ -569,6 +1039,7 @@ fun missionIcon(type: MissionType): ImageVector = when (type) {
     MissionType.SQUAT -> Icons.Default.FitnessCenter
     MissionType.WALK -> Icons.AutoMirrored.Filled.DirectionsWalk
     MissionType.BARCODE -> Icons.Default.QrCodeScanner
+    MissionType.PHOTO -> Icons.Default.PhotoCamera
 }
 
 private fun formatCountdown(targetMillis: Long): String {

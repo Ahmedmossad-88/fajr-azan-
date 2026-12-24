@@ -10,6 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "alarms")
@@ -31,7 +33,9 @@ data class AlarmEntity(
     val snoozeLimit: Int,
     val snoozeMinutes: Int,
     val emergencyShutdownMinutes: Int = 5,
+    val wakeUpCheckMinutes: Int = 0,
     val barcodeValue: String = "",
+    val photoRefPath: String = "",
     val missionsCsv: String,
     val wallpaperPath: String?,
     val createdAtMillis: Long,
@@ -55,7 +59,9 @@ data class AlarmEntity(
         snoozeLimit = snoozeLimit,
         snoozeMinutes = snoozeMinutes,
         emergencyShutdownMinutes = emergencyShutdownMinutes.coerceIn(5, 10),
+        wakeUpCheckMinutes = wakeUpCheckMinutes.coerceIn(0, 15),
         barcodeValue = barcodeValue,
+        photoRefPath = photoRefPath,
         missions = missionsCsv.split("|").mapNotNull { if (it.isBlank()) null else MissionConfig.decode(it) },
         wallpaperPath = wallpaperPath,
         createdAtMillis = createdAtMillis,
@@ -81,7 +87,9 @@ data class AlarmEntity(
             snoozeLimit = item.snoozeLimit,
             snoozeMinutes = item.snoozeMinutes,
             emergencyShutdownMinutes = item.emergencyShutdownMinutes.coerceIn(5, 10),
+            wakeUpCheckMinutes = item.wakeUpCheckMinutes.coerceIn(0, 15),
             barcodeValue = item.barcodeValue,
+            photoRefPath = item.photoRefPath,
             missionsCsv = item.missions.joinToString("|") { it.encode() },
             wallpaperPath = item.wallpaperPath,
             createdAtMillis = item.createdAtMillis,
@@ -224,7 +232,7 @@ interface FajrDao {
         PhraseEntity::class,
         WallpaperEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class FajrDatabase : RoomDatabase() {
@@ -234,13 +242,23 @@ abstract class FajrDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: FajrDatabase? = null
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE alarms ADD COLUMN wakeUpCheckMinutes INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE alarms ADD COLUMN photoRefPath TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): FajrDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     FajrDatabase::class.java,
                     "fajr_alarm_local.db"
-                ).fallbackToDestructiveMigration(dropAllTables = true).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_2_3)
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

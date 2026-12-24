@@ -199,4 +199,166 @@
     <string name="timer_presets_title">مؤقتات سريعة</string>
     <string name="timer_sound_label">نغمة التنبيه</string>
     <string name="sounds_tab_online_free">مجاني أونلاين</string>
+    <string name="sounds_tab_islamic">أذان وقرآن</string>
+    <string name="filter_all">الكل</string>
+    <string name="filter_athan">الأذان</string>
+    <string name="filter_quran">القرآن الكريم</string>
+    <string name="filter_alert">تنبيه</string>
+    <string name="toggle_theme_desc">تبديل الوضع الفاتح والداكن</string>
+
+    <!-- Qibla Compass -->
+    <string name="nav_qibla">القبلة</string>
+    <string name="qibla_title">بوصلة القبلة</string>
+    <string name="qibla_facing">أنت تواجه القبلة</string>
+    <string name="qibla_turn_right">أدِر يميناً %1$d°</string>
+    <string name="qibla_turn_left">أدِر يساراً %1$d°</string>
+    <string name="qibla_bearing_label">زاوية القبلة</string>
+    <string name="qibla_heading_label">اتجاه الهاتف</string>
+    <string name="qibla_distance_label">المسافة للكعبة</string>
+    <string name="qibla_km_format">%1$s كم</string>
+    <string name="qibla_accuracy_high">دقة عالية</string>
+    <string name="qibla_accuracy_medium">دقة متوسطة</string>
+    <string name="qibla_accuracy_low">معايرة البوصلة</string>
+    <string name="qibla_calibrate_title">معايرة بوصلة القبلة</string>
+    <string name="qibla_calibrate_body">حرّك هاتفك ببطء على شكل رقم 8 عدة مرات بعيداً عن المعادن أو الأغطية المغناطيسية، وأمسكه بشكل أفقي ومستوٍ.</string>
+    <string name="qibla_no_sensor_title">حساس البوصلة غير متوفر</string>
+    <string name="qibla_no_sensor_body">لا يحتوي هذا الجهاز على حساس مغناطيسي. تعرض البوصلة زاوية القبلة الدقيقة بالنسبة للشمال الحقيقي حسب موقعك الحالي.</string>
+    <string name="qibla_choose_city">تغيير المدينة</string>
+    <string name="qibla_detect_gps">تحديد الموقع</string>
+    <string name="qibla_flat_hint">أمسك الهاتف أفقياً وبعيداً عن المعادن</string>
+    <string name="qibla_true_north_note">مُصحّح للشمال الحقيقي</string>
+    <string name="qibla_compass_desc">بوصلة القبلة تشير إلى اتجاه الكعبة المشرفة في مكة المكرمة</string>
+
+    <!-- Daily Quran Verse Widget -->
+    <string name="daily_verse_title">آية اليوم</string>
+    <string name="daily_verse_listen">استماع للتلاوة</string>
+    <string name="daily_verse_stop">إيقاف</string>
+    <string name="daily_verse_loading">جاري التحميل…</string>
+    <string name="daily_verse_next">آية أخرى</string>
+
+    <!-- Photo-Match Mission -->
+    <string name="mission_photo">تطابق الصورة</string>
+    <string name="mission_photo_match_instruction">اذهب للمكان المحفوظ والتقط صورة مطابقة</string>
+    <string name="mission_photo_any_instruction">انهض من السرير وأضئ الغرفة والتقط صورة واضحة</string>
+    <string name="mission_photo_target_label">الهدف</string>
+    <string name="mission_photo_capture_action">التقاط والتحقق</string>
+    <string name="mission_photo_verified">تمت المطابقة! صباح الخير.</string>
+    <string name="mission_photo_try_again">لم تتطابق بعد — وجّه الكاميرا لنفس المكان</string>
+    <string name="mission_photo_too_dark">الصورة مظلمة! أضئ الغرفة وحاول مجدداً</string>
+    <string name="mission_photo_register_title">تسجيل صورة المكان</string>
+    <string name="mission_photo_register_desc">صوّر مكاناً خارج السرير (مثل مكان الوضوء أو سجادة الصلاة أو المطبخ) لتجبر نفسك على النهوض.</string>
+    <string name="mission_photo_take_target">حفظ صورة الهدف</string>
+    <string name="mission_photo_pick_gallery">المعرض</string>
+    <string name="mission_photo_saved_badge">صورة الهدف جاهزة</string>
+
+    <!-- Wake-Up Check -->
+    <string name="wake_check_label">تأكد من الاستيقاظ</string>
+    <string name="wake_check_off">إيقاف</string>
+    <string name="wake_check_3m">3 د</string>
+    <string name="wake_check_5m">5 د</string>
+    <string name="wake_check_10m">10 د</string>
+    <string name="wake_check_title">تأكد من الاستيقاظ</string>
+    <string name="wake_check_prompt">هل أنت مستيقظ حقاً؟</string>
+    <string name="wake_check_subtext">سيعيد المنبه الرنين إذا لم تؤكد استيقاظك</string>
+    <string name="wake_check_confirm_btn">نعم، أنا مستيقظ!</string>
+
+    <!-- Quick Power-Nap Alarm -->
+    <string name="quick_nap_chip">قيلولة سريعة</string>
+    <string name="quick_nap_title">منبه قيلولة سريع</string>
+    <string name="quick_nap_subtitle">اضبط منبهاً لمرة واحدة بعد دقائق بدون تغيير جدولك اليومي.</string>
+    <string name="quick_nap_mission_label">مهمة الاستيقاظ</string>
+    <string name="quick_nap_none">بدون مهمة</string>
+    <string name="quick_nap_set_action">ضبط القيلولة</string>
+    <string name="quick_nap_default_label">قيلولة سريعة</string>
+
+    <!-- Sleep Sounds -->
+    <string name="tab_mode_timer">المؤقت</string>
+    <string name="tab_mode_sleep">أصوات النوم</string>
+    <string name="sleep_sounds_subtitle">أصوات طبيعة هادئة بدون إنترنت وتلاوات للنوم مع خفوت تدريجي</string>
+    <string name="sleep_timer_duration_label">مؤقت الإيقاف التلقائي</string>
+    <string name="sleep_play_action">تشغيل صوت النوم</string>
+    <string name="sleep_stop_action">إيقاف الصوت</string>
+    <string name="sleep_offline_badge">بدون إنترنت</string>
+    <string name="sleep_quran_badge">قرآن</string>
+
+    <!-- Heavy-Sleeper Boosters & Inactivity Guard -->
+    <string name="mission_inactivity_alert">تم رصد توقف! تم رفع الصوت لأقصى درجة — واصل حل المهمة!</string>
+    <string name="boosters_section_title">معززات الاستيقاظ للنوم الثقيل</string>
+    <string name="booster_extra_loud_title">مضخم الصوت الفائق</string>
+    <string name="booster_extra_loud_desc">يضاعف قوة صوت المنبه فوق الحد الأقصى باستخدام مضخم الصوت المدمج.</string>
+    <string name="booster_spoken_greeting_title">نطق الوقت وتحية الفجر الصوتية</string>
+    <string name="booster_spoken_greeting_desc">ينطق الوقت الحالي وتحية صباحية إسلامية أثناء رنين المنبه.</string>
+    <string name="booster_inactivity_title">حارس الخمول أثناء المهمة (٢٥ ثانية)</string>
+    <string name="booster_inactivity_desc">يرفع الصوت لأقصى درجة تلقائياً إذا توقفت عن التفاعل أثناء المهمة.</string>
+
+    <!-- Morning Briefing & Adhkar / Tasbih -->
+    <string name="morning_briefing_title">أصبحنا وأصبح الملك لله! استيقظت بنجاح</string>
+    <string name="morning_briefing_streak">السلسلة: %1$d يوم • الأفضل: %2$d • الإجمالي: %3$d</string>
+    <string name="morning_dhikr_prompt">ذكر الصباح (اضغط للعد)</string>
+    <string name="morning_dhikr_done">ما شاء الله! أتممت ذكر الصباح</string>
+    <string name="morning_briefing_open_app">فتح التطبيق</string>
+    <string name="morning_briefing_done">إنهاء</string>
+    <string name="adhkar_tasbih_title">الأذكار والسبحة الإلكترونية</string>
+    <string name="adhkar_morning">الصباح</string>
+    <string name="adhkar_evening">المساء</string>
+    <string name="adhkar_tasbih">السبحة</string>
+    <string name="tasbih_tap_hint">اضغط للتسبيح</string>
+    <string name="tasbih_session_total">إجمالي الجلسة: %1$d</string>
+    <string name="adhkar_chip_label">الأذكار والتسبيح</string>
+
+    <!-- Fajr Leaderboard & Analytics -->
+    <string name="leaderboard_title">قائمة متصدري الفجر</string>
+    <string name="leaderboard_subtitle">أكثر الملتزمين بسلسلة الاستيقاظ لصلاة الفجر</string>
+    <string name="leaderboard_your_streak">سلسلتك الحالية: %1$d يوم (الأفضل: %2$d)</string>
+    <string name="leaderboard_opt_in_label">إظهار اسمي وسلسلتي في المتصدرين</string>
+    <string name="leaderboard_signin_prompt">سجّل الدخول بجوجل لعرض قائمة متصدري الفجر ومزامنة سلسلتك.</string>
+    <string name="leaderboard_empty">كن أول المتصدرين! أكمل مهمة الاستيقاظ ليظهر اسمك هنا.</string>
+    <string name="leaderboard_you_badge">أنت</string>
+    <string name="leaderboard_view_all">عرض الكل</string>
+    <string name="leaderboard_chip_label">المتصدرين</string>
+    <string name="insights_weekly_chart_title">انتظام الاستيقاظ خلال ٧ أيام</string>
+    <string name="insights_weekly_active_days">%1$d / ٧ أيام</string>
+    <string name="insights_emergency_badge">طوارئ</string>
+    <string name="action_sign_in_short">دخول</string>
+    <string name="settings_cities_btn">المدن</string>
+
+    <!-- Home Screen Widget -->
+    <string name="widget_name">مواقيت الفجر والمنبه</string>
+    <string name="widget_description">يعرض الصلاة القادمة ووقت الفجر والمنبه القادم وآية اليوم على الشاشة الرئيسية.</string>
+
+    <!-- First-Launch Setup Wizard -->
+    <string name="onboarding_step_indicator">الخطوة %1$d من %2$d</string>
+    <string name="onboarding_welcome_title">أهلاً بك في منبه الفجر</string>
+    <string name="onboarding_welcome_body">اختر مدينتك أو حدد موقعك لتبقى مواقيت الصلاة والقبلة ومنبه الفجر دقيقة حتى بدون إنترنت.</string>
+    <string name="onboarding_perms_title">لا تفوّت الفجر أبداً</string>
+    <string name="onboarding_perms_body">فعّل أذونات المنبه الأساسية ليظهر المنبه دائماً فوق شاشة القفل بدون تأخير.</string>
+    <string name="onboarding_ready_title">جاهز للنوم الثقيل</string>
+    <string name="onboarding_ready_body">خصّص معززات الاستيقاظ وأنشئ منبه الفجر اليومي بضغطة واحدة.</string>
+    <string name="onboarding_create_fajr_btn">إنشاء منبه الفجر الآن</string>
+    <string name="onboarding_skip_btn">تخطي</string>
+    <string name="onboarding_next_btn">التالي</string>
+    <string name="onboarding_back_btn">رجوع</string>
+    <string name="onboarding_rerun_btn">الإعداد</string>
+
+    <!-- Fajr Leaderboard Screen & Friends Circle -->
+    <string name="leaderboard_your_standing">ترتيبك الحالي</string>
+    <string name="leaderboard_punctuality_label">الانضباط</string>
+    <string name="leaderboard_sync_now">مزامنة النقاط</string>
+    <string name="leaderboard_share_action">دعوة الأصدقاء</string>
+    <string name="leaderboard_share_title">مشاركة تحدي الفجر</string>
+    <string name="leaderboard_copy_code">نسخ الرمز</string>
+    <string name="leaderboard_scope_global">العالمي</string>
+    <string name="leaderboard_scope_friends">الأصدقاء</string>
+    <string name="leaderboard_sort_punctuality">الانضباط</string>
+    <string name="leaderboard_sort_streak">السلسلة</string>
+    <string name="leaderboard_sort_speed">الأسرع</string>
+    <string name="leaderboard_signin_title">نافس أصدقاءك في الاستيقاظ للفجر</string>
+    <string name="leaderboard_friends_empty">لا يوجد أصدقاء في المجموعة بعد. شارك الرمز المكون من ٦ أحرف لتتنافسوا معاً!</string>
+    <string name="leaderboard_circle_title">مجموعة الأصدقاء</string>
+    <string name="leaderboard_circle_subtitle">أنشئ أو انضم لمجموعة خاصة برمز من ٦ أحرف للتنافس مع أصدقائك في الالتزام بالفجر.</string>
+    <string name="leaderboard_circle_active_label">رمز المجموعة النشط</string>
+    <string name="leaderboard_circle_create">إنشاء مجموعة أصدقاء</string>
+    <string name="leaderboard_circle_join">انضمام</string>
+    <string name="leaderboard_circle_leave">مغادرة المجموعة</string>
+    <string name="leaderboard_circle_code_hint">أدخل رمز من ٦ أحرف (مثل FJR4K9)</string>
 </resources>

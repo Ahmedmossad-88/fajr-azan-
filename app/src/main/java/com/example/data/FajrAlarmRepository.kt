@@ -15,18 +15,27 @@ import java.util.UUID
  * work 100% offline. Optionally mirrors changes to Firestore when signed in with Google.
  */
 class FajrAlarmRepository(
-    private val context: Context,
-    private val db: FajrDatabase = FajrDatabase.getInstance(context),
-    val prefs: PreferencesStore = PreferencesStore(context),
-    val cloud: FirestoreSyncRepository = FirestoreSyncRepository(context)
+    private val context: Context
 ) {
-    private val dao = db.fajrDao()
+    private val appContext: Context = context.applicationContext
+    private val db: FajrDatabase by lazy { FajrDatabase.getInstance(appContext) }
+    private val dao: FajrDao by lazy { db.fajrDao() }
+    val prefs: PreferencesStore by lazy { PreferencesStore(appContext) }
+    val cloud: FirestoreSyncRepository by lazy { FirestoreSyncRepository(appContext) }
 
-    val alarmsFlow: Flow<List<AlarmItem>> = dao.observeAlarms().map { list -> list.map { it.toDomain() } }
-    val wakeLogsFlow: Flow<List<WakeLogItem>> = dao.observeWakeLogs().map { list -> list.map { it.toDomain() } }
-    val favoritesFlow: Flow<List<FavoriteSoundEntity>> = dao.observeFavorites()
-    val phrasesFlow: Flow<List<PhraseItem>> = dao.observePhrases().map { list -> list.map { it.toDomain() } }
-    val wallpapersFlow: Flow<List<WallpaperMetaItem>> = dao.observeWallpapers().map { list -> list.map { it.toDomain() } }
+    val alarmsFlow: Flow<List<AlarmItem>> by lazy {
+        dao.observeAlarms().map { list -> list.map { it.toDomain() } }
+    }
+    val wakeLogsFlow: Flow<List<WakeLogItem>> by lazy {
+        dao.observeWakeLogs().map { list -> list.map { it.toDomain() } }
+    }
+    val favoritesFlow: Flow<List<FavoriteSoundEntity>> by lazy { dao.observeFavorites() }
+    val phrasesFlow: Flow<List<PhraseItem>> by lazy {
+        dao.observePhrases().map { list -> list.map { it.toDomain() } }
+    }
+    val wallpapersFlow: Flow<List<WallpaperMetaItem>> by lazy {
+        dao.observeWallpapers().map { list -> list.map { it.toDomain() } }
+    }
 
     suspend fun saveAlarm(alarm: AlarmItem): Result<AlarmItem> {
         val id = alarm.id.ifBlank { "alm_${UUID.randomUUID().toString().replace("-", "").take(16)}" }
@@ -90,13 +99,19 @@ class FajrAlarmRepository(
             completedAtMillis = System.currentTimeMillis()
         )
         dao.insertWakeLog(WakeLogEntity.fromDomain(log))
-        prefs.recordWakeCompletion()
+        prefs.recordWakeCompletion(
+            dismissDurationSeconds = dismissDurationSeconds,
+            snoozeCount = snoozeCount,
+            wakeTimeLabel = scheduledTimeLabel
+        )
         return if (Firebase.auth.currentUser != null) {
-            val profileRes = cloud.upsertUserProfile(
-                prefs.getSnapshot(),
-                Firebase.auth.currentUser?.displayName ?: "Fajr User"
-            )
+            val latestPrefs = prefs.getSnapshot()
+            val displayName = Firebase.auth.currentUser?.displayName ?: "Fajr User"
+            val profileRes = cloud.upsertUserProfile(latestPrefs, displayName)
             val logRes = cloud.addWakeLog(log)
+            if (latestPrefs.leaderboardOptIn) {
+                cloud.upsertLeaderboardEntry(latestPrefs, displayName)
+            }
             if (logRes.isFailure) logRes else profileRes
         } else {
             Result.success(Unit)
@@ -180,11 +195,63 @@ class FajrAlarmRepository(
             }
             val localAlarms = dao.getAllAlarms().map { it.toDomain() }
             localAlarms.forEach { cloud.upsertAlarm(it) }
+            val updatedPrefs = prefs.getSnapshot()
+            if (updatedPrefs.leaderboardOptIn) {
+                cloud.upsertLeaderboardEntry(updatedPrefs, user.displayName)
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    suspend fun syncLeaderboardOptIn(optIn: Boolean): Result<Unit> {
+        prefs.setLeaderboardOptIn(optIn)
+        val user = Firebase.auth.currentUser ?: return Result.success(Unit)
+        return if (optIn) {
+            cloud.upsertLeaderboardEntry(prefs.getSnapshot(), user.displayName)
+        } else {
+            cloud.deleteLeaderboardEntry()
+        }
+    }
+
+    suspend fun syncLeaderboardNow(): Result<Unit> {
+        val user = Firebase.auth.currentUser
+            ?: return Result.failure(IllegalStateException("Google Sign-In required"))
+        val snapshot = prefs.getSnapshot()
+        if (!snapshot.leaderboardOptIn) {
+            prefs.setLeaderboardOptIn(true)
+        }
+        return cloud.upsertLeaderboardEntry(prefs.getSnapshot(), user.displayName)
+    }
+
+    suspend fun setFriendCircleCode(code: String): Result<String> {
+        val normalized = code.uppercase().replace(Regex("[^A-Z0-9]"), "")
+        if (normalized.length != 6) {
+            return Result.failure(IllegalArgumentException("Circle code must be 6 letters/numbers."))
+        }
+        prefs.setFriendCircleCode(normalized)
+        val user = Firebase.auth.currentUser
+        if (user != null) {
+            val latest = prefs.getSnapshot()
+            if (latest.leaderboardOptIn) {
+                val res = cloud.upsertLeaderboardEntry(latest, user.displayName)
+                if (res.isFailure) return Result.failure(res.exceptionOrNull() ?: Exception("Sync failed"))
+            }
+        }
+        return Result.success(normalized)
+    }
+
+    suspend fun leaveFriendCircle(): Result<Unit> {
+        prefs.setFriendCircleCode("")
+        val user = Firebase.auth.currentUser ?: return Result.success(Unit)
+        val latest = prefs.getSnapshot()
+        return if (latest.leaderboardOptIn) {
+            cloud.upsertLeaderboardEntry(latest, user.displayName)
+        } else {
+            Result.success(Unit)
         }
     }
 

@@ -57,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -82,7 +83,9 @@ fun MissionRunnerScreen(
     typingPhrases: List<String>,
     emergencyShutdownMinutes: Int = 5,
     barcodeValue: String = "",
+    photoRefPath: String = "",
     isPreview: Boolean = false,
+    onInactivityEscalation: (() -> Unit)? = null,
     onCancelPreview: (() -> Unit)? = null,
     onAllComplete: (usedEmergencyEscape: Boolean) -> Unit
 ) {
@@ -98,11 +101,27 @@ fun MissionRunnerScreen(
     var elapsedSec by remember { mutableIntStateOf(0) }
     val timedShutdownUnlocked = elapsedSec >= shutdownTotalSec
 
+    // Mission Inactivity Guard: if user stops touching for 25s mid-mission, boost loud ringing!
+    var idleSeconds by remember { mutableIntStateOf(0) }
+    var inactivityTriggered by remember { mutableStateOf(false) }
+
+    LaunchedEffect(currentIndex) {
+        idleSeconds = 0
+        inactivityTriggered = false
+    }
+
     LaunchedEffect(isPreview) {
         if (!isPreview) {
-            while (elapsedSec < shutdownTotalSec) {
+            while (true) {
                 delay(1000L)
-                elapsedSec++
+                if (elapsedSec < shutdownTotalSec) {
+                    elapsedSec++
+                }
+                idleSeconds++
+                if (idleSeconds >= 25 && !inactivityTriggered) {
+                    inactivityTriggered = true
+                    onInactivityEscalation?.invoke()
+                }
             }
         }
     }
@@ -113,9 +132,48 @@ fun MissionRunnerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(PointerEventPass.Initial)
+                        idleSeconds = 0
+                        inactivityTriggered = false
+                    }
+                }
+            }
             .padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        if (inactivityTriggered && !isPreview) {
+            Surface(
+                color = MaterialTheme.colorScheme.errorContainer,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 560.dp)
+                    .padding(bottom = 10.dp)
+                    .testTag("mission_inactivity_warning")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        Icons.Default.WarningAmber,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.mission_inactivity_alert),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
         // Header step indicator
         Row(
             modifier = Modifier
@@ -221,6 +279,11 @@ fun MissionRunnerScreen(
                         targetBarcodeValue = barcodeValue,
                         isPreview = isPreview,
                         onDetected = { advance() }
+                    )
+                    MissionType.PHOTO -> PhotoMissionView(
+                        referencePhotoPath = photoRefPath,
+                        isPreview = isPreview,
+                        onMatched = advance
                     )
                 }
             }
@@ -958,4 +1021,5 @@ fun missionTitle(type: MissionType): String = when (type) {
     MissionType.SQUAT -> stringResource(R.string.mission_squat)
     MissionType.WALK -> stringResource(R.string.mission_walk)
     MissionType.BARCODE -> stringResource(R.string.mission_barcode)
+    MissionType.PHOTO -> stringResource(R.string.mission_photo)
 }

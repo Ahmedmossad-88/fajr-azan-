@@ -59,8 +59,10 @@ service cloud.firestore {
              data.snoozeLimit is int && data.snoozeLimit >= 0 && data.snoozeLimit <= 10 &&
              data.snoozeMinutes is int && data.snoozeMinutes >= 1 && data.snoozeMinutes <= 30 &&
              (!('emergencyShutdownMinutes' in data) || (data.emergencyShutdownMinutes is int && data.emergencyShutdownMinutes >= 5 && data.emergencyShutdownMinutes <= 10)) &&
+             (!('wakeUpCheckMinutes' in data) || (data.wakeUpCheckMinutes is int && data.wakeUpCheckMinutes >= 0 && data.wakeUpCheckMinutes <= 15)) &&
              (!('barcodeValue' in data) || (data.barcodeValue is string && data.barcodeValue.size() <= 200)) &&
-             data.missions is list && data.missions.size() <= 7 &&
+             (!('photoRefPath' in data) || (data.photoRefPath is string && data.photoRefPath.size() <= 300)) &&
+             data.missions is list && data.missions.size() <= 8 &&
              (data.missions.size() == 0 || data.missions[0] is string) &&
              (!('wallpaperPath' in data) || (data.wallpaperPath is string && data.wallpaperPath.size() <= 300));
     }
@@ -126,7 +128,7 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
                          isValidId(alarmId) &&
                          incoming().keys().hasAll(['label', 'mode', 'hour', 'minute', 'offsetMinutes', 'enabled', 'repeatDays', 'soundSource', 'soundId', 'soundTitle', 'soundUri', 'volumeRamp', 'volumeLock', 'snoozeLimit', 'snoozeMinutes', 'missions', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['label', 'mode', 'hour', 'minute', 'offsetMinutes', 'enabled', 'repeatDays', 'soundSource', 'soundId', 'soundTitle', 'soundUri', 'volumeRamp', 'volumeLock', 'snoozeLimit', 'snoozeMinutes', 'emergencyShutdownMinutes', 'barcodeValue', 'missions', 'wallpaperPath', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['label', 'mode', 'hour', 'minute', 'offsetMinutes', 'enabled', 'repeatDays', 'soundSource', 'soundId', 'soundTitle', 'soundUri', 'volumeRamp', 'volumeLock', 'snoozeLimit', 'snoozeMinutes', 'emergencyShutdownMinutes', 'wakeUpCheckMinutes', 'barcodeValue', 'photoRefPath', 'missions', 'wallpaperPath', 'createdAt', 'updatedAt']) &&
                          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
                          isValidAlarm(incoming());
@@ -136,7 +138,7 @@ service cloud.firestore {
                          isValidAlarm(incoming()) &&
                          incoming().createdAt == existing().createdAt &&
                          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'mode', 'hour', 'minute', 'offsetMinutes', 'enabled', 'repeatDays', 'soundSource', 'soundId', 'soundTitle', 'soundUri', 'volumeRamp', 'volumeLock', 'snoozeLimit', 'snoozeMinutes', 'emergencyShutdownMinutes', 'barcodeValue', 'missions', 'wallpaperPath', 'updatedAt']);
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'mode', 'hour', 'minute', 'offsetMinutes', 'enabled', 'repeatDays', 'soundSource', 'soundId', 'soundTitle', 'soundUri', 'volumeRamp', 'volumeLock', 'snoozeLimit', 'snoozeMinutes', 'emergencyShutdownMinutes', 'wakeUpCheckMinutes', 'barcodeValue', 'photoRefPath', 'missions', 'wallpaperPath', 'updatedAt']);
 
         allow delete: if isOwner(userId) && isValidId(alarmId);
       }
@@ -211,11 +213,37 @@ service cloud.firestore {
       }
     }
 
+    function isValidLeaderboardEntry(data) {
+      return data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             data.cityName is string && data.cityName.size() <= 80 &&
+             data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 5000 &&
+             data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 5000 &&
+             data.totalWakes is int && data.totalWakes >= 0 && data.totalWakes <= 50000 &&
+             data.avgDismissSeconds is int && data.avgDismissSeconds >= 0 && data.avgDismissSeconds <= 3600 &&
+             data.punctualityScore is int && data.punctualityScore >= 0 && data.punctualityScore <= 100000 &&
+             data.circleCode is string && (data.circleCode == '' || data.circleCode.matches('^[A-Z0-9]{6}$')) &&
+             data.lastWakeTimeLabel is string && data.lastWakeTimeLabel.size() <= 24;
+    }
+
     // --- Shared Free Sound Catalog (Read-only for authenticated users, published only) ---
     match /sound_catalog/{soundId} {
       allow get: if isSignedIn() && isValidId(soundId) && resource.data.published == true;
       allow list: if isSignedIn() && resource.data.published == true;
       allow create, update, delete: if false;
+    }
+
+    // --- Community & Friend-Circle Fajr Leaderboard (Authenticated read, owner-only write, no PII) ---
+    match /fajr_leaderboard/{userId} {
+      allow get, list: if isSignedIn();
+
+      allow create, update: if isOwner(userId) &&
+                               isValidId(userId) &&
+                               incoming().keys().hasAll(['displayName', 'cityName', 'currentStreak', 'bestStreak', 'totalWakes', 'avgDismissSeconds', 'punctualityScore', 'circleCode', 'lastWakeTimeLabel', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['displayName', 'cityName', 'currentStreak', 'bestStreak', 'totalWakes', 'avgDismissSeconds', 'punctualityScore', 'circleCode', 'lastWakeTimeLabel', 'updatedAt']) &&
+                               incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                               isValidLeaderboardEntry(incoming());
+
+      allow delete: if isOwner(userId) && isValidId(userId);
     }
   }
 }

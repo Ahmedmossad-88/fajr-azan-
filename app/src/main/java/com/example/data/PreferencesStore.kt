@@ -3,6 +3,7 @@ package com.example.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -31,11 +32,20 @@ class PreferencesStore(private val context: Context) {
         private val KEY_CITY = stringPreferencesKey("city_name")
         private val KEY_STREAK = intPreferencesKey("current_streak")
         private val KEY_BEST_STREAK = intPreferencesKey("best_streak")
+        private val KEY_TOTAL_WAKES = intPreferencesKey("total_fajr_wakes")
+        private val KEY_AVG_DISMISS_SEC = intPreferencesKey("avg_dismiss_seconds")
+        private val KEY_PUNCTUALITY_SCORE = intPreferencesKey("punctuality_score")
+        private val KEY_LAST_WAKE_LABEL = stringPreferencesKey("last_wake_time_label")
+        private val KEY_FRIEND_CIRCLE_CODE = stringPreferencesKey("friend_circle_code")
         private val KEY_LAST_WAKE_DAY = longPreferencesKey("last_wake_epoch_day")
         private val KEY_AI_WALLPAPER_USED = intPreferencesKey("ai_wallpaper_used")
         private val KEY_AI_COACH_USED = intPreferencesKey("ai_coach_used")
         private val KEY_AI_QUOTA_DAY = longPreferencesKey("ai_quota_epoch_day")
         private val KEY_ACTIVE_WALLPAPER = stringPreferencesKey("active_wallpaper_path")
+        private val KEY_EXTRA_LOUD = booleanPreferencesKey("extra_loud_boost")
+        private val KEY_SPOKEN_GREETING = booleanPreferencesKey("spoken_greeting")
+        private val KEY_ONBOARDING_DONE = booleanPreferencesKey("onboarding_completed")
+        private val KEY_LEADERBOARD_OPT_IN = booleanPreferencesKey("leaderboard_opt_in")
     }
 
     val prefsFlow: Flow<UserPrefs> = context.dataStore.data.map { p ->
@@ -51,11 +61,26 @@ class PreferencesStore(private val context: Context) {
             cityName = p[KEY_CITY] ?: "Cairo, Egypt",
             currentStreak = p[KEY_STREAK] ?: 0,
             bestStreak = p[KEY_BEST_STREAK] ?: 0,
+            totalFajrWakes = p[KEY_TOTAL_WAKES] ?: 0,
+            avgDismissSeconds = p[KEY_AVG_DISMISS_SEC] ?: 0,
+            punctualityScore = p[KEY_PUNCTUALITY_SCORE] ?: computePunctualityScore(
+                currentStreak = p[KEY_STREAK] ?: 0,
+                bestStreak = p[KEY_BEST_STREAK] ?: 0,
+                totalWakes = p[KEY_TOTAL_WAKES] ?: 0,
+                avgDismissSeconds = p[KEY_AVG_DISMISS_SEC] ?: 0,
+                snoozePenalty = 0
+            ),
+            lastWakeTimeLabel = p[KEY_LAST_WAKE_LABEL] ?: "",
+            friendCircleCode = p[KEY_FRIEND_CIRCLE_CODE] ?: "",
             lastWakeEpochDay = p[KEY_LAST_WAKE_DAY] ?: -1L,
             aiWallpaperUsedToday = if (resetQuota) 0 else (p[KEY_AI_WALLPAPER_USED] ?: 0),
             aiCoachUsedToday = if (resetQuota) 0 else (p[KEY_AI_COACH_USED] ?: 0),
             aiQuotaEpochDay = today,
-            activeWallpaperPath = p[KEY_ACTIVE_WALLPAPER]
+            activeWallpaperPath = p[KEY_ACTIVE_WALLPAPER],
+            extraLoudBoost = p[KEY_EXTRA_LOUD] ?: false,
+            spokenGreeting = p[KEY_SPOKEN_GREETING] ?: true,
+            onboardingCompleted = p[KEY_ONBOARDING_DONE] ?: false,
+            leaderboardOptIn = p[KEY_LEADERBOARD_OPT_IN] ?: true
         )
     }
 
@@ -89,7 +114,34 @@ class PreferencesStore(private val context: Context) {
         }
     }
 
-    suspend fun recordWakeCompletion(): Pair<Int, Int> {
+    suspend fun setExtraLoudBoost(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_EXTRA_LOUD] = enabled }
+    }
+
+    suspend fun setSpokenGreeting(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_SPOKEN_GREETING] = enabled }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        context.dataStore.edit { it[KEY_ONBOARDING_DONE] = completed }
+    }
+
+    suspend fun setLeaderboardOptIn(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_LEADERBOARD_OPT_IN] = enabled }
+    }
+
+    suspend fun setFriendCircleCode(code: String) {
+        val sanitized = code.uppercase().replace(Regex("[^A-Z0-9]"), "").take(6)
+        context.dataStore.edit {
+            it[KEY_FRIEND_CIRCLE_CODE] = if (sanitized.length == 6) sanitized else ""
+        }
+    }
+
+    suspend fun recordWakeCompletion(
+        dismissDurationSeconds: Int = 30,
+        snoozeCount: Int = 0,
+        wakeTimeLabel: String = ""
+    ): Pair<Int, Int> {
         val today = currentEpochDay()
         var newStreak = 1
         var newBest = 1
@@ -97,17 +149,57 @@ class PreferencesStore(private val context: Context) {
             val lastDay = p[KEY_LAST_WAKE_DAY] ?: -1L
             val cur = p[KEY_STREAK] ?: 0
             val best = p[KEY_BEST_STREAK] ?: 0
+            val total = p[KEY_TOTAL_WAKES] ?: 0
+            val prevAvg = p[KEY_AVG_DISMISS_SEC] ?: 0
             newStreak = when {
                 lastDay == today -> cur.coerceAtLeast(1)
                 lastDay == today - 1L -> cur + 1
                 else -> 1
             }
             newBest = maxOf(best, newStreak)
+            val newTotal = total + 1
+            val safeDismiss = dismissDurationSeconds.coerceIn(1, 3600)
+            val newAvgDismiss = if (total <= 0) {
+                safeDismiss
+            } else {
+                ((prevAvg * total) + safeDismiss) / newTotal
+            }
+            val newScore = computePunctualityScore(
+                currentStreak = newStreak,
+                bestStreak = newBest,
+                totalWakes = newTotal,
+                avgDismissSeconds = newAvgDismiss,
+                snoozePenalty = snoozeCount.coerceIn(0, 10) * 15
+            )
             p[KEY_STREAK] = newStreak
             p[KEY_BEST_STREAK] = newBest
+            p[KEY_TOTAL_WAKES] = newTotal
+            p[KEY_AVG_DISMISS_SEC] = newAvgDismiss
+            p[KEY_PUNCTUALITY_SCORE] = newScore
+            if (wakeTimeLabel.isNotBlank()) {
+                p[KEY_LAST_WAKE_LABEL] = wakeTimeLabel.take(24)
+            }
             p[KEY_LAST_WAKE_DAY] = today
         }
         return Pair(newStreak, newBest)
+    }
+
+    private fun computePunctualityScore(
+        currentStreak: Int,
+        bestStreak: Int,
+        totalWakes: Int,
+        avgDismissSeconds: Int,
+        snoozePenalty: Int
+    ): Int {
+        if (totalWakes <= 0 && currentStreak <= 0) return 0
+        // Reward daily streak momentum, overall consistency, and fast zero-snooze wake-ups
+        val streakPts = currentStreak * 120
+        val bestPts = bestStreak * 30
+        val wakesPts = totalWakes * 25
+        val speedBonus = if (avgDismissSeconds > 0) {
+            (120 - avgDismissSeconds.coerceAtMost(120))
+        } else 0
+        return (streakPts + bestPts + wakesPts + speedBonus - snoozePenalty).coerceIn(0, 100_000)
     }
 
     suspend fun applyCloudProfile(profile: FirestoreUserProfile) {

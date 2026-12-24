@@ -1,6 +1,7 @@
 package com.example.data
 
 import androidx.annotation.Keep
+import androidx.compose.runtime.Immutable
 import com.example.fajr.FajrCalcMethod
 import com.example.fajr.FajrCalculator
 import com.google.firebase.Timestamp
@@ -27,7 +28,7 @@ enum class SoundSource {
 }
 
 enum class MissionType {
-    MATH, SHAKE, MEMORY, TYPING, SQUAT, WALK, BARCODE;
+    MATH, SHAKE, MEMORY, TYPING, SQUAT, WALK, BARCODE, PHOTO;
     companion object {
         fun safeValueOf(raw: String?): MissionType =
             entries.firstOrNull { it.name == raw } ?: MATH
@@ -45,6 +46,7 @@ enum class MissionDifficulty(val mathCount: Int, val shakeTarget: Int, val memor
     }
 }
 
+@Immutable
 data class MissionConfig(
     val type: MissionType,
     val difficulty: MissionDifficulty = MissionDifficulty.MEDIUM,
@@ -61,6 +63,7 @@ data class MissionConfig(
             MissionType.SQUAT -> difficulty.squatTarget
             MissionType.WALK -> difficulty.walkSteps
             MissionType.BARCODE -> 1
+            MissionType.PHOTO -> 1
         }
 
         fun decode(raw: String): MissionConfig? {
@@ -74,6 +77,7 @@ data class MissionConfig(
     }
 }
 
+@Immutable
 data class AlarmItem(
     val id: String,
     val label: String,
@@ -84,15 +88,17 @@ data class AlarmItem(
     val enabled: Boolean = true,
     val repeatDays: List<Int> = listOf(1, 2, 3, 4, 5, 6, 7), // 1=Mon..7=Sun
     val soundSource: SoundSource = SoundSource.BUILTIN,
-    val soundId: String = "builtin_dawn_chime",
-    val soundTitle: String = "Dawn Chime",
-    val soundUri: String = "",
+    val soundId: String = "athan_makkah",
+    val soundTitle: String = "Makkah Athan",
+    val soundUri: String = "https://www.islamcan.com/audio/adhan/azan1.mp3",
     val volumeRamp: Boolean = true,
     val volumeLock: Boolean = true,
     val snoozeLimit: Int = 1,
     val snoozeMinutes: Int = 5,
     val emergencyShutdownMinutes: Int = 5,
+    val wakeUpCheckMinutes: Int = 0, // 0 = off, 3, 5, 10
     val barcodeValue: String = "",
+    val photoRefPath: String = "",
     val missions: List<MissionConfig> = listOf(MissionConfig(MissionType.MATH, MissionDifficulty.EASY, 3)),
     val wallpaperPath: String? = null,
     val createdAtMillis: Long = System.currentTimeMillis(),
@@ -190,6 +196,7 @@ data class AlarmItem(
     }
 }
 
+@Immutable
 data class WakeLogItem(
     val id: String,
     val alarmLabel: String,
@@ -201,6 +208,7 @@ data class WakeLogItem(
     val completedAtMillis: Long
 )
 
+@Immutable
 data class SoundEntry(
     val id: String,
     val source: SoundSource,
@@ -215,6 +223,7 @@ data class SoundEntry(
     val isFavorite: Boolean = false
 )
 
+@Immutable
 data class PhraseItem(
     val id: String,
     val text: String,
@@ -222,6 +231,7 @@ data class PhraseItem(
     val category: String = "FAJR"
 )
 
+@Immutable
 data class WallpaperMetaItem(
     val id: String,
     val prompt: String,
@@ -267,7 +277,9 @@ data class FirestoreAlarmDoc(
     val snoozeLimit: Long = 1L,
     val snoozeMinutes: Long = 5L,
     val emergencyShutdownMinutes: Long = 5L,
+    val wakeUpCheckMinutes: Long = 0L,
     val barcodeValue: String = "",
+    val photoRefPath: String = "",
     val missions: List<String> = emptyList(),
     val wallpaperPath: String? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
@@ -290,6 +302,37 @@ data class FirestoreCatalogSound(
 enum class ThemeModePref { SYSTEM, LIGHT, DARK }
 enum class LanguagePref { SYSTEM, EN, AR }
 
+@Immutable
+data class LeaderboardEntry(
+    val userId: String,
+    val displayName: String,
+    val cityName: String,
+    val currentStreak: Int,
+    val bestStreak: Int,
+    val totalWakes: Int,
+    val avgDismissSeconds: Int = 0,
+    val punctualityScore: Int = 0,
+    val circleCode: String = "",
+    val lastWakeTimeLabel: String = ""
+)
+
+@Keep
+@IgnoreExtraProperties
+data class FirestoreLeaderboardDoc(
+    @DocumentId val userId: String = "",
+    val displayName: String = "",
+    val cityName: String = "",
+    val currentStreak: Long = 0L,
+    val bestStreak: Long = 0L,
+    val totalWakes: Long = 0L,
+    val avgDismissSeconds: Long = 0L,
+    val punctualityScore: Long = 0L,
+    val circleCode: String = "",
+    val lastWakeTimeLabel: String = "",
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Immutable
 data class UserPrefs(
     val themeMode: ThemeModePref = ThemeModePref.SYSTEM,
     val language: LanguagePref = LanguagePref.SYSTEM,
@@ -299,9 +342,18 @@ data class UserPrefs(
     val cityName: String = "Cairo, Egypt",
     val currentStreak: Int = 0,
     val bestStreak: Int = 0,
+    val totalFajrWakes: Int = 0,
+    val avgDismissSeconds: Int = 0,
+    val punctualityScore: Int = 0,
+    val lastWakeTimeLabel: String = "",
+    val friendCircleCode: String = "",
     val lastWakeEpochDay: Long = -1L,
     val aiWallpaperUsedToday: Int = 0,
     val aiCoachUsedToday: Int = 0,
     val aiQuotaEpochDay: Long = -1L,
-    val activeWallpaperPath: String? = null
+    val activeWallpaperPath: String? = null,
+    val extraLoudBoost: Boolean = false,
+    val spokenGreeting: Boolean = true,
+    val onboardingCompleted: Boolean = false,
+    val leaderboardOptIn: Boolean = true
 )

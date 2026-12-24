@@ -8,6 +8,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -122,7 +123,9 @@ class FirestoreSyncRepository(private val db: FirebaseFirestore) {
                                 snoozeLimit = doc.snoozeLimit.toInt().coerceIn(0, 10),
                                 snoozeMinutes = doc.snoozeMinutes.toInt().coerceIn(1, 30),
                                 emergencyShutdownMinutes = doc.emergencyShutdownMinutes.toInt().coerceIn(5, 10),
+                                wakeUpCheckMinutes = doc.wakeUpCheckMinutes.toInt().coerceIn(0, 15),
                                 barcodeValue = doc.barcodeValue,
+                                photoRefPath = doc.photoRefPath,
                                 missions = doc.missions.mapNotNull { MissionConfig.decode(it) },
                                 wallpaperPath = doc.wallpaperPath,
                                 createdAtMillis = doc.createdAt?.toDate()?.time ?: System.currentTimeMillis(),
@@ -169,8 +172,10 @@ class FirestoreSyncRepository(private val db: FirebaseFirestore) {
                 "snoozeLimit" to alarm.snoozeLimit.coerceIn(0, 10),
                 "snoozeMinutes" to alarm.snoozeMinutes.coerceIn(1, 30),
                 "emergencyShutdownMinutes" to alarm.emergencyShutdownMinutes.coerceIn(5, 10),
+                "wakeUpCheckMinutes" to alarm.wakeUpCheckMinutes.coerceIn(0, 15),
                 "barcodeValue" to alarm.barcodeValue.take(200),
-                "missions" to alarm.missions.take(7).map { it.encode() },
+                "photoRefPath" to alarm.photoRefPath.take(300),
+                "missions" to alarm.missions.take(8).map { it.encode() },
                 "wallpaperPath" to alarm.wallpaperPath?.take(300)?.ifBlank { null },
                 "updatedAt" to FieldValue.serverTimestamp()
             )
@@ -368,6 +373,177 @@ class FirestoreSyncRepository(private val db: FirebaseFirestore) {
                 )
             }
             Result.success(items)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.LIST, path)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Upserts the signed-in user's public Fajr streak & morning punctuality entry
+     * (display name + city + optional friend circle code only, zero PII/email).
+     */
+    suspend fun upsertLeaderboardEntry(prefs: UserPrefs, rawDisplayName: String?): Result<Unit> {
+        val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
+        val path = "fajr_leaderboard/$uid"
+        return try {
+            val cleanName = rawDisplayName
+                ?.substringBefore("@")
+                ?.trim()
+                ?.ifBlank { "Fajr Champion" }
+                ?.take(50)
+                ?: "Fajr Champion"
+            val safeCircle = prefs.friendCircleCode
+                .uppercase()
+                .replace(Regex("[^A-Z0-9]"), "")
+                .let { if (it.length == 6) it else "" }
+            val payload = mapOf(
+                "displayName" to cleanName,
+                "cityName" to prefs.cityName.trim().take(80),
+                "currentStreak" to prefs.currentStreak.coerceIn(0, 5000),
+                "bestStreak" to prefs.bestStreak.coerceIn(0, 5000),
+                "totalWakes" to prefs.totalFajrWakes.coerceIn(0, 50000),
+                "avgDismissSeconds" to prefs.avgDismissSeconds.coerceIn(0, 3600),
+                "punctualityScore" to prefs.punctualityScore.coerceIn(0, 100000),
+                "circleCode" to safeCircle,
+                "lastWakeTimeLabel" to prefs.lastWakeTimeLabel.trim().take(24),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            db.collection("fajr_leaderboard").document(uid).set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteLeaderboardEntry(): Result<Unit> {
+        val uid = auth.currentUser?.uid ?: return Result.success(Unit)
+        val path = "fajr_leaderboard/$uid"
+        return try {
+            db.collection("fajr_leaderboard").document(uid).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
+
+    private fun mapLeaderboardDocs(docs: List<FirestoreLeaderboardDoc>): List<LeaderboardEntry> =
+        docs.map { doc ->
+            LeaderboardEntry(
+                userId = doc.userId,
+                displayName = doc.displayName.ifBlank { "Fajr Champion" },
+                cityName = doc.cityName,
+                currentStreak = doc.currentStreak.toInt().coerceAtLeast(0),
+                bestStreak = doc.bestStreak.toInt().coerceAtLeast(0),
+                totalWakes = doc.totalWakes.toInt().coerceAtLeast(0),
+                avgDismissSeconds = doc.avgDismissSeconds.toInt().coerceAtLeast(0),
+                punctualityScore = doc.punctualityScore.toInt().coerceAtLeast(0),
+                circleCode = doc.circleCode,
+                lastWakeTimeLabel = doc.lastWakeTimeLabel
+            )
+        }.sortedWith(
+            compareByDescending<LeaderboardEntry> { it.punctualityScore }
+                .thenByDescending { it.currentStreak }
+                .thenByDescending { it.bestStreak }
+                .thenBy { if (it.avgDismissSeconds > 0) it.avgDismissSeconds else Int.MAX_VALUE }
+        )
+
+    /**
+     * Real-time Firestore snapshot listener for the global Fajr Leaderboard.
+     * Single-field orderBy requires zero composite index.
+     */
+    fun observeTopLeaderboard(limit: Long = 50L): Flow<List<LeaderboardEntry>> = flow {
+        val uid = requireUserId()
+        val path = "fajr_leaderboard"
+        emitAll(
+            db.collection("fajr_leaderboard")
+                .orderBy("punctualityScore", Query.Direction.DESCENDING)
+                .limit(limit)
+                .snapshots()
+                .map { snapshot ->
+                    mapLeaderboardDocs(
+                        snapshot.toObjects(
+                            FirestoreLeaderboardDoc::class.java,
+                            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                        )
+                    )
+                }
+                .catch { error ->
+                    val fsError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (fsError == null && error is CancellationException) throw error
+                    val exceptionToLog = fsError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    /**
+     * Real-time Firestore snapshot listener scoped to a 6-character Friends Circle invite code.
+     * Uses single-field whereEqualTo (zero composite index required).
+     */
+    fun observeCircleLeaderboard(circleCode: String): Flow<List<LeaderboardEntry>> = flow {
+        val uid = requireUserId()
+        val normalized = circleCode.uppercase().replace(Regex("[^A-Z0-9]"), "")
+        if (normalized.length != 6) {
+            emit(emptyList())
+            return@flow
+        }
+        val path = "fajr_leaderboard?circleCode=$normalized"
+        emitAll(
+            db.collection("fajr_leaderboard")
+                .whereEqualTo("circleCode", normalized)
+                .snapshots()
+                .map { snapshot ->
+                    mapLeaderboardDocs(
+                        snapshot.toObjects(
+                            FirestoreLeaderboardDoc::class.java,
+                            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                        )
+                    )
+                }
+                .catch { error ->
+                    val fsError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (fsError == null && error is CancellationException) throw error
+                    val exceptionToLog = fsError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    suspend fun fetchTopLeaderboard(limit: Long = 50L): Result<List<LeaderboardEntry>> {
+        val path = "fajr_leaderboard"
+        return try {
+            requireUserId()
+            val snap = db.collection("fajr_leaderboard")
+                .orderBy("punctualityScore", Query.Direction.DESCENDING)
+                .limit(limit)
+                .get()
+                .await()
+            val entries = mapLeaderboardDocs(
+                snap.toObjects(
+                    FirestoreLeaderboardDoc::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                )
+            )
+            Result.success(entries)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

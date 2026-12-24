@@ -58,7 +58,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +77,7 @@ fun SoundsScreen(
     favoriteIds: Set<String>,
     playingSoundId: String?,
     cachingSoundIds: Set<String>,
+    cachedSafeNames: Set<String>,
     isPickerMode: Boolean,
     isArabic: Boolean,
     onLoadCatalog: () -> Unit,
@@ -90,10 +90,11 @@ fun SoundsScreen(
     onCancelPicker: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var islamicFilter by remember { mutableStateOf("ALL") }
     var onlineQuery by remember { mutableStateOf("adhan") }
 
     val tabTitles = listOf(
-        stringResource(R.string.sounds_tab_builtin),
+        stringResource(R.string.sounds_tab_islamic),
         stringResource(R.string.sounds_tab_online_free),
         stringResource(R.string.sounds_tab_device)
     )
@@ -157,16 +158,48 @@ fun SoundsScreen(
 
         when (selectedTab) {
             0 -> {
-                SoundListContent(
-                    sounds = builtInSounds,
-                    favoriteIds = favoriteIds,
-                    playingSoundId = playingSoundId,
-                    cachingSoundIds = cachingSoundIds,
-                    isArabic = isArabic,
-                    onTogglePreview = onTogglePreview,
-                    onToggleFavorite = onToggleFavorite,
-                    onSelectSound = onSelectSound
-                )
+                val filtered = remember(builtInSounds, islamicFilter) {
+                    when (islamicFilter) {
+                        "Athan" -> builtInSounds.filter { it.category == "Athan" }
+                        "Quran" -> builtInSounds.filter { it.category == "Quran" }
+                        "Alert" -> builtInSounds.filter { it.category == "Alert" }
+                        else -> builtInSounds
+                    }
+                }
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            "ALL" to R.string.filter_all,
+                            "Athan" to R.string.filter_athan,
+                            "Quran" to R.string.filter_quran,
+                            "Alert" to R.string.filter_alert
+                        ).forEach { (key, labelRes) ->
+                            FilterChip(
+                                selected = islamicFilter == key,
+                                onClick = { islamicFilter = key },
+                                label = { Text(stringResource(labelRes)) },
+                                modifier = Modifier.testTag("islamic_filter_${key.lowercase()}")
+                            )
+                        }
+                    }
+                    SoundListContent(
+                        sounds = filtered,
+                        favoriteIds = favoriteIds,
+                        playingSoundId = playingSoundId,
+                        cachingSoundIds = cachingSoundIds,
+                        cachedSafeNames = cachedSafeNames,
+                        isArabic = isArabic,
+                        onTogglePreview = onTogglePreview,
+                        onToggleFavorite = onToggleFavorite,
+                        onSelectSound = onSelectSound
+                    )
+                }
             }
 
             1 -> {
@@ -208,7 +241,7 @@ fun SoundsScreen(
                             .padding(horizontal = 16.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        listOf("adhan", "bell", "chime", "alarm", "birds", "rain").forEach { tag ->
+                        listOf("adhan", "quran", "takbir", "fajr", "dua", "makkah").forEach { tag ->
                             FilterChip(
                                 selected = onlineQuery.equals(tag, ignoreCase = true),
                                 onClick = {
@@ -240,6 +273,7 @@ fun SoundsScreen(
                                     favoriteIds = favoriteIds,
                                     playingSoundId = playingSoundId,
                                     cachingSoundIds = cachingSoundIds,
+                                    cachedSafeNames = cachedSafeNames,
                                     isArabic = isArabic,
                                     onTogglePreview = onTogglePreview,
                                     onToggleFavorite = onToggleFavorite,
@@ -308,6 +342,7 @@ fun SoundsScreen(
                             favoriteIds = favoriteIds,
                             playingSoundId = playingSoundId,
                             cachingSoundIds = cachingSoundIds,
+                            cachedSafeNames = cachedSafeNames,
                             isArabic = isArabic,
                             onTogglePreview = onTogglePreview,
                             onToggleFavorite = onToggleFavorite,
@@ -326,12 +361,12 @@ private fun SoundListContent(
     favoriteIds: Set<String>,
     playingSoundId: String?,
     cachingSoundIds: Set<String>,
+    cachedSafeNames: Set<String>,
     isArabic: Boolean,
     onTogglePreview: (SoundEntry) -> Unit,
     onToggleFavorite: (SoundEntry, Boolean) -> Unit,
     onSelectSound: (SoundEntry) -> Unit
 ) {
-    val context = LocalContext.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
@@ -340,12 +375,10 @@ private fun SoundListContent(
         items(sounds, key = { it.id }) { sound ->
             val isPlaying = playingSoundId == sound.id
             val isCaching = sound.id in cachingSoundIds
-            val isCachedOffline = remember(sound.id, sound.localCachePath, isCaching) {
-                sound.source == SoundSource.BUILTIN ||
-                    sound.source == SoundSource.DEVICE ||
-                    !sound.localCachePath.isNullOrBlank() ||
-                    AudioCacheManager.getCachedFile(context, sound.id) != null
-            }
+            val isCachedOffline = sound.previewUrl.isBlank() ||
+                sound.source == SoundSource.DEVICE ||
+                !sound.localCachePath.isNullOrBlank() ||
+                AudioCacheManager.safeNameForId(sound.id) in cachedSafeNames
             val isFav = sound.id in favoriteIds
             val displayTitle = if (isArabic && sound.titleAr.isNotBlank()) sound.titleAr else sound.title
 

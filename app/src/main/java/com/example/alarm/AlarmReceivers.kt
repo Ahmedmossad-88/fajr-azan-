@@ -14,14 +14,35 @@ class AlarmReceiver : BroadcastReceiver() {
         val alarmId = intent.getStringExtra(AlarmScheduler.EXTRA_ALARM_ID) ?: return
         val isSnooze = intent.getBooleanExtra(AlarmScheduler.EXTRA_IS_SNOOZE, false)
         val snoozeRemaining = intent.getIntExtra(AlarmScheduler.EXTRA_SNOOZE_REMAINING, 0)
+        val isWakeUpCheck = intent.getBooleanExtra(AlarmScheduler.EXTRA_IS_WAKE_UP_CHECK, false)
 
         val serviceIntent = Intent(context, AlarmRingingService::class.java).apply {
             action = AlarmRingingService.ACTION_START_RINGING
             putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarmId)
             putExtra(AlarmScheduler.EXTRA_IS_SNOOZE, isSnooze)
             putExtra(AlarmScheduler.EXTRA_SNOOZE_REMAINING, snoozeRemaining)
+            putExtra(AlarmScheduler.EXTRA_IS_WAKE_UP_CHECK, isWakeUpCheck)
         }
         ContextCompat.startForegroundService(context, serviceIntent)
+
+        // Launch full-screen alarm immediately inside the privileged AlarmClock broadcast window
+        try {
+            val activityIntent = Intent(context, RingingAlarmActivity::class.java).apply {
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                        Intent.FLAG_ACTIVITY_NO_USER_ACTION
+                )
+                putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarmId)
+                putExtra(AlarmScheduler.EXTRA_SNOOZE_REMAINING, snoozeRemaining)
+                putExtra(AlarmScheduler.EXTRA_IS_WAKE_UP_CHECK, isWakeUpCheck)
+            }
+            context.startActivity(activityIntent)
+        } catch (_: Exception) {
+            // Handled by AlarmRingingService fullScreenIntent notification fallback
+        }
     }
 }
 
