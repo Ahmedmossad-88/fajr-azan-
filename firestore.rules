@@ -1,0 +1,221 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Helpers ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+             data.languageCode in ['SYSTEM', 'EN', 'AR'] &&
+             data.calcMethod is string && data.calcMethod.size() >= 2 && data.calcMethod.size() <= 32 &&
+             data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             data.cityName is string && data.cityName.size() >= 1 && data.cityName.size() <= 80 &&
+             data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 100000 &&
+             data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 100000;
+    }
+
+    function isValidAlarm(data) {
+      return data.label is string && data.label.size() <= 80 &&
+             data.mode in ['FIXED', 'FAJR', 'SUNRISE', 'DHUHR', 'ASR', 'MAGHRIB', 'ISHA'] &&
+             data.hour is int && data.hour >= 0 && data.hour <= 23 &&
+             data.minute is int && data.minute >= 0 && data.minute <= 59 &&
+             data.offsetMinutes is int && data.offsetMinutes >= -180 && data.offsetMinutes <= 180 &&
+             data.enabled is bool &&
+             data.repeatDays is list && data.repeatDays.size() <= 7 &&
+             (data.repeatDays.size() == 0 || data.repeatDays[0] is int) &&
+             data.soundSource in ['BUILTIN', 'CATALOG', 'FREESOUND', 'DEVICE'] &&
+             data.soundId is string && data.soundId.size() >= 1 && data.soundId.size() <= 200 &&
+             data.soundTitle is string && data.soundTitle.size() >= 1 && data.soundTitle.size() <= 120 &&
+             data.soundUri is string && data.soundUri.size() <= 500 &&
+             data.volumeRamp is bool &&
+             data.volumeLock is bool &&
+             data.snoozeLimit is int && data.snoozeLimit >= 0 && data.snoozeLimit <= 10 &&
+             data.snoozeMinutes is int && data.snoozeMinutes >= 1 && data.snoozeMinutes <= 30 &&
+             (!('emergencyShutdownMinutes' in data) || (data.emergencyShutdownMinutes is int && data.emergencyShutdownMinutes >= 5 && data.emergencyShutdownMinutes <= 10)) &&
+             (!('barcodeValue' in data) || (data.barcodeValue is string && data.barcodeValue.size() <= 200)) &&
+             data.missions is list && data.missions.size() <= 7 &&
+             (data.missions.size() == 0 || data.missions[0] is string) &&
+             (!('wallpaperPath' in data) || (data.wallpaperPath is string && data.wallpaperPath.size() <= 300));
+    }
+
+    function isValidWakeLog(data) {
+      return data.alarmLabel is string && data.alarmLabel.size() <= 80 &&
+             data.scheduledTimeLabel is string && data.scheduledTimeLabel.size() >= 1 && data.scheduledTimeLabel.size() <= 40 &&
+             data.dismissDurationSeconds is int && data.dismissDurationSeconds >= 0 && data.dismissDurationSeconds <= 7200 &&
+             data.snoozeCount is int && data.snoozeCount >= 0 && data.snoozeCount <= 20 &&
+             data.missionsSummary is string && data.missionsSummary.size() <= 160 &&
+             data.usedEmergencyEscape is bool;
+    }
+
+    function isValidFavoriteSound(data) {
+      return data.soundId is string && data.soundId.size() >= 1 && data.soundId.size() <= 200 &&
+             data.soundSource in ['BUILTIN', 'CATALOG', 'FREESOUND', 'DEVICE'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.attribution is string && data.attribution.size() <= 120 &&
+             data.category is string && data.category.size() <= 60 &&
+             data.previewUrl is string && data.previewUrl.size() <= 500;
+    }
+
+    function isValidPhrase(data) {
+      return data.text is string && data.text.size() >= 3 && data.text.size() <= 160 &&
+             data.language in ['EN', 'AR'] &&
+             data.category in ['FAJR', 'DISCIPLINE', 'GRATITUDE'];
+    }
+
+    function isValidWallpaperMeta(data) {
+      return data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 300 &&
+             data.aspectRatio in ['1:1', '2:3', '3:2', '3:4', '4:3', '9:16', '16:9', '21:9'] &&
+             data.localFileName is string && data.localFileName.size() >= 1 && data.localFileName.size() <= 120;
+    }
+
+    // --- User Profile ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'themeMode', 'languageCode', 'calcMethod', 'latitude', 'longitude', 'cityName', 'currentStreak', 'bestStreak', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'themeMode', 'languageCode', 'calcMethod', 'latitude', 'longitude', 'cityName', 'currentStreak', 'bestStreak', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'themeMode', 'languageCode', 'calcMethod', 'latitude', 'longitude', 'cityName', 'currentStreak', 'bestStreak', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Alarms ---
+      match /alarms/{alarmId} {
+        allow get: if isOwner(userId) && isValidId(alarmId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(alarmId) &&
+                         incoming().keys().hasAll(['label', 'mode', 'hour', 'minute', 'offsetMinutes', 'enabled', 'repeatDays', 'soundSource', 'soundId', 'soundTitle', 'soundUri', 'volumeRamp', 'volumeLock', 'snoozeLimit', 'snoozeMinutes', 'missions', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['label', 'mode', 'hour', 'minute', 'offsetMinutes', 'enabled', 'repeatDays', 'soundSource', 'soundId', 'soundTitle', 'soundUri', 'volumeRamp', 'volumeLock', 'snoozeLimit', 'snoozeMinutes', 'emergencyShutdownMinutes', 'barcodeValue', 'missions', 'wallpaperPath', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidAlarm(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(alarmId) &&
+                         isValidAlarm(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'mode', 'hour', 'minute', 'offsetMinutes', 'enabled', 'repeatDays', 'soundSource', 'soundId', 'soundTitle', 'soundUri', 'volumeRamp', 'volumeLock', 'snoozeLimit', 'snoozeMinutes', 'emergencyShutdownMinutes', 'barcodeValue', 'missions', 'wallpaperPath', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(alarmId);
+      }
+
+      // --- Wake Logs ---
+      match /wake_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll(['alarmLabel', 'scheduledTimeLabel', 'dismissDurationSeconds', 'snoozeCount', 'missionsSummary', 'usedEmergencyEscape', 'completedAt']) &&
+                         incoming().keys().hasOnly(['alarmLabel', 'scheduledTimeLabel', 'dismissDurationSeconds', 'snoozeCount', 'missionsSummary', 'usedEmergencyEscape', 'completedAt']) &&
+                         incoming().completedAt is timestamp && incoming().completedAt <= request.time &&
+                         isValidWakeLog(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      // --- Favorite Sounds ---
+      match /favorite_sounds/{soundId} {
+        allow get: if isOwner(userId) && isValidId(soundId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(soundId) &&
+                         incoming().keys().hasAll(['soundId', 'soundSource', 'title', 'attribution', 'category', 'previewUrl', 'savedAt']) &&
+                         incoming().keys().hasOnly(['soundId', 'soundSource', 'title', 'attribution', 'category', 'previewUrl', 'savedAt']) &&
+                         incoming().savedAt is timestamp && incoming().savedAt <= request.time &&
+                         isValidFavoriteSound(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(soundId);
+      }
+
+      // --- Custom Typing Phrases ---
+      match /phrases/{phraseId} {
+        allow get: if isOwner(userId) && isValidId(phraseId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(phraseId) &&
+                         incoming().keys().hasAll(['text', 'language', 'category', 'createdAt']) &&
+                         incoming().keys().hasOnly(['text', 'language', 'category', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidPhrase(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(phraseId) &&
+                         isValidPhrase(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['text', 'language', 'category']);
+
+        allow delete: if isOwner(userId) && isValidId(phraseId);
+      }
+
+      // --- Generated Wallpaper Metadata ---
+      match /wallpapers/{wallpaperId} {
+        allow get: if isOwner(userId) && isValidId(wallpaperId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(wallpaperId) &&
+                         incoming().keys().hasAll(['prompt', 'aspectRatio', 'localFileName', 'createdAt']) &&
+                         incoming().keys().hasOnly(['prompt', 'aspectRatio', 'localFileName', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidWallpaperMeta(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(wallpaperId);
+      }
+    }
+
+    // --- Shared Free Sound Catalog (Read-only for authenticated users, published only) ---
+    match /sound_catalog/{soundId} {
+      allow get: if isSignedIn() && isValidId(soundId) && resource.data.published == true;
+      allow list: if isSignedIn() && resource.data.published == true;
+      allow create, update, delete: if false;
+    }
+  }
+}

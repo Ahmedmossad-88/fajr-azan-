@@ -1,0 +1,378 @@
+package com.example.data
+
+import android.content.Context
+import com.example.R
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.snapshots
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
+
+class FirestoreSyncRepository(private val db: FirebaseFirestore) {
+
+    constructor(context: Context) : this(
+        FirebaseFirestore.getInstance(
+            context.applicationContext.getString(R.string.firestore_database_id)
+        )
+    )
+
+    private val auth get() = Firebase.auth
+
+    private fun requireUserId(): String =
+        auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("Google Sign-In required for cloud sync.")
+
+    suspend fun upsertUserProfile(prefs: UserPrefs, displayName: String): Result<Unit> {
+        val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
+        val path = "users/$uid"
+        return try {
+            val docRef = db.collection("users").document(uid)
+            val snapshot = docRef.get().await()
+            val safeName = displayName.trim().ifBlank { "Fajr User" }.take(80)
+            if (!snapshot.exists()) {
+                val payload = mapOf(
+                    "userId" to uid,
+                    "displayName" to safeName,
+                    "themeMode" to prefs.themeMode.name,
+                    "languageCode" to prefs.language.name,
+                    "calcMethod" to prefs.calcMethod.id,
+                    "latitude" to prefs.latitude.coerceIn(-90.0, 90.0),
+                    "longitude" to prefs.longitude.coerceIn(-180.0, 180.0),
+                    "cityName" to prefs.cityName.trim().ifBlank { "Cairo, Egypt" }.take(80),
+                    "currentStreak" to prefs.currentStreak.coerceAtLeast(0),
+                    "bestStreak" to prefs.bestStreak.coerceAtLeast(0),
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                docRef.set(payload).await()
+            } else {
+                val updates = mapOf(
+                    "displayName" to safeName,
+                    "themeMode" to prefs.themeMode.name,
+                    "languageCode" to prefs.language.name,
+                    "calcMethod" to prefs.calcMethod.id,
+                    "latitude" to prefs.latitude.coerceIn(-90.0, 90.0),
+                    "longitude" to prefs.longitude.coerceIn(-180.0, 180.0),
+                    "cityName" to prefs.cityName.trim().ifBlank { "Cairo, Egypt" }.take(80),
+                    "currentStreak" to prefs.currentStreak.coerceAtLeast(0),
+                    "bestStreak" to prefs.bestStreak.coerceAtLeast(0),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                docRef.update(updates).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun fetchUserProfile(): Result<FirestoreUserProfile?> {
+        val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
+        val path = "users/$uid"
+        return try {
+            val snap = db.collection("users").document(uid).get().await()
+            val profile = if (snap.exists()) {
+                snap.toObject(FirestoreUserProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+            } else null
+            Result.success(profile)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeAlarms(): Flow<List<AlarmItem>> = flow {
+        val uid = requireUserId()
+        val path = "users/$uid/alarms"
+        emitAll(
+            db.collection("users").document(uid).collection("alarms")
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(FirestoreAlarmDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                        .map { doc ->
+                            AlarmItem(
+                                id = doc.id,
+                                label = doc.label,
+                                mode = AlarmMode.safeValueOf(doc.mode),
+                                hour = doc.hour.toInt().coerceIn(0, 23),
+                                minute = doc.minute.toInt().coerceIn(0, 59),
+                                offsetMinutes = doc.offsetMinutes.toInt().coerceIn(-180, 180),
+                                enabled = doc.enabled,
+                                repeatDays = doc.repeatDays.map { it.toInt() }.filter { it in 1..7 },
+                                soundSource = SoundSource.safeValueOf(doc.soundSource),
+                                soundId = doc.soundId.ifBlank { "builtin_dawn_chime" },
+                                soundTitle = doc.soundTitle.ifBlank { "Dawn Chime" },
+                                soundUri = doc.soundUri,
+                                volumeRamp = doc.volumeRamp,
+                                volumeLock = doc.volumeLock,
+                                snoozeLimit = doc.snoozeLimit.toInt().coerceIn(0, 10),
+                                snoozeMinutes = doc.snoozeMinutes.toInt().coerceIn(1, 30),
+                                emergencyShutdownMinutes = doc.emergencyShutdownMinutes.toInt().coerceIn(5, 10),
+                                barcodeValue = doc.barcodeValue,
+                                missions = doc.missions.mapNotNull { MissionConfig.decode(it) },
+                                wallpaperPath = doc.wallpaperPath,
+                                createdAtMillis = doc.createdAt?.toDate()?.time ?: System.currentTimeMillis(),
+                                updatedAtMillis = doc.updatedAt?.toDate()?.time ?: System.currentTimeMillis()
+                            )
+                        }
+                }
+                .catch { error ->
+                    val fsError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (fsError == null && error is CancellationException) throw error
+                    val exceptionToLog = fsError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    suspend fun upsertAlarm(alarm: AlarmItem): Result<Unit> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauth"}/alarms/${alarm.id}"
+        return try {
+            val uid = requireUserId()
+            val safeId = alarm.id.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(128).ifBlank { "alarm_${System.currentTimeMillis()}" }
+            val docRef = db.collection("users").document(uid).collection("alarms").document(safeId)
+            docPath = docRef.path
+            val existing = docRef.get().await()
+            val baseMap = mutableMapOf<String, Any?>(
+                "label" to alarm.label.trim().take(80),
+                "mode" to alarm.mode.name,
+                "hour" to alarm.hour.coerceIn(0, 23),
+                "minute" to alarm.minute.coerceIn(0, 59),
+                "offsetMinutes" to alarm.offsetMinutes.coerceIn(-180, 180),
+                "enabled" to alarm.enabled,
+                "repeatDays" to alarm.repeatDays.filter { it in 1..7 }.take(7),
+                "soundSource" to alarm.soundSource.name,
+                "soundId" to alarm.soundId.take(200).ifBlank { "builtin_dawn_chime" },
+                "soundTitle" to alarm.soundTitle.take(120).ifBlank { "Dawn Chime" },
+                "soundUri" to alarm.soundUri.take(500),
+                "volumeRamp" to alarm.volumeRamp,
+                "volumeLock" to alarm.volumeLock,
+                "snoozeLimit" to alarm.snoozeLimit.coerceIn(0, 10),
+                "snoozeMinutes" to alarm.snoozeMinutes.coerceIn(1, 30),
+                "emergencyShutdownMinutes" to alarm.emergencyShutdownMinutes.coerceIn(5, 10),
+                "barcodeValue" to alarm.barcodeValue.take(200),
+                "missions" to alarm.missions.take(7).map { it.encode() },
+                "wallpaperPath" to alarm.wallpaperPath?.take(300)?.ifBlank { null },
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (!existing.exists()) {
+                baseMap["createdAt"] = FieldValue.serverTimestamp()
+                docRef.set(baseMap.filterValues { it != null }).await()
+            } else {
+                docRef.update(baseMap.filterValues { it != null }).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteAlarm(alarmId: String): Result<Unit> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauth"}/alarms/$alarmId"
+        return try {
+            val uid = requireUserId()
+            val safeId = alarmId.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(128)
+            val docRef = db.collection("users").document(uid).collection("alarms").document(safeId)
+            docPath = docRef.path
+            docRef.delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun addWakeLog(log: WakeLogItem): Result<Unit> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauth"}/wake_logs/${log.id}"
+        return try {
+            val uid = requireUserId()
+            val safeId = log.id.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(128).ifBlank { "log_${System.currentTimeMillis()}" }
+            val docRef = db.collection("users").document(uid).collection("wake_logs").document(safeId)
+            docPath = docRef.path
+            val payload = mapOf(
+                "alarmLabel" to log.alarmLabel.take(80),
+                "scheduledTimeLabel" to log.scheduledTimeLabel.ifBlank { "05:00" }.take(40),
+                "dismissDurationSeconds" to log.dismissDurationSeconds.coerceIn(0, 7200),
+                "snoozeCount" to log.snoozeCount.coerceIn(0, 20),
+                "missionsSummary" to log.missionsSummary.take(160),
+                "usedEmergencyEscape" to log.usedEmergencyEscape,
+                "completedAt" to FieldValue.serverTimestamp()
+            )
+            docRef.set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun saveFavoriteSound(sound: SoundEntry): Result<Unit> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauth"}/favorite_sounds/${sound.id}"
+        return try {
+            val uid = requireUserId()
+            val safeId = sound.id.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(128).ifBlank { "snd_${System.currentTimeMillis()}" }
+            val docRef = db.collection("users").document(uid).collection("favorite_sounds").document(safeId)
+            docPath = docRef.path
+            val payload = mapOf(
+                "soundId" to sound.id.take(200),
+                "soundSource" to sound.source.name,
+                "title" to sound.title.ifBlank { "Alarm Tone" }.take(120),
+                "attribution" to sound.attribution.take(120),
+                "category" to sound.category.take(60),
+                "previewUrl" to sound.previewUrl.take(500),
+                "savedAt" to FieldValue.serverTimestamp()
+            )
+            docRef.set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun removeFavoriteSound(soundId: String): Result<Unit> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauth"}/favorite_sounds/$soundId"
+        return try {
+            val uid = requireUserId()
+            val safeId = soundId.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(128)
+            val docRef = db.collection("users").document(uid).collection("favorite_sounds").document(safeId)
+            docPath = docRef.path
+            docRef.delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun addPhrase(phrase: PhraseItem): Result<Unit> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauth"}/phrases/${phrase.id}"
+        return try {
+            val uid = requireUserId()
+            val safeText = phrase.text.trim()
+            require(safeText.length in 3..160) { "Phrase must be 3 to 160 characters." }
+            val safeId = phrase.id.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(128)
+            val docRef = db.collection("users").document(uid).collection("phrases").document(safeId)
+            docPath = docRef.path
+            val lang = if (phrase.language == "AR") "AR" else "EN"
+            val cat = if (phrase.category in listOf("FAJR", "DISCIPLINE", "GRATITUDE")) phrase.category else "FAJR"
+            docRef.set(
+                mapOf(
+                    "text" to safeText,
+                    "language" to lang,
+                    "category" to cat,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deletePhrase(phraseId: String): Result<Unit> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauth"}/phrases/$phraseId"
+        return try {
+            val uid = requireUserId()
+            val safeId = phraseId.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(128)
+            val docRef = db.collection("users").document(uid).collection("phrases").document(safeId)
+            docPath = docRef.path
+            docRef.delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun saveWallpaperMeta(meta: WallpaperMetaItem): Result<Unit> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauth"}/wallpapers/${meta.id}"
+        return try {
+            val uid = requireUserId()
+            val safeId = meta.id.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(128)
+            val docRef = db.collection("users").document(uid).collection("wallpapers").document(safeId)
+            docPath = docRef.path
+            val allowedRatios = setOf("1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9", "21:9")
+            val ratio = if (meta.aspectRatio in allowedRatios) meta.aspectRatio else "9:16"
+            docRef.set(
+                mapOf(
+                    "prompt" to meta.prompt.trim().take(300).ifBlank { "Dawn sky" },
+                    "aspectRatio" to ratio,
+                    "localFileName" to meta.localFileName.take(120).ifBlank { "wallpaper.png" },
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    /** Matches `allow list: if isSignedIn() && resource.data.published == true;` strictly. */
+    suspend fun fetchPublishedSoundCatalog(): Result<List<SoundEntry>> {
+        val path = "sound_catalog"
+        return try {
+            requireUserId()
+            val snap = db.collection("sound_catalog")
+                .whereEqualTo("published", true)
+                .get()
+                .await()
+            val items = snap.toObjects(FirestoreCatalogSound::class.java).map { doc ->
+                SoundEntry(
+                    id = doc.id,
+                    source = SoundSource.CATALOG,
+                    title = doc.title.ifBlank { "Catalog Tone" },
+                    category = doc.category.ifBlank { "Alarm" },
+                    durationSeconds = doc.durationSeconds.toInt().coerceAtLeast(1),
+                    license = doc.license.ifBlank { "CC0" },
+                    attribution = doc.attribution,
+                    previewUrl = doc.previewUrl
+                )
+            }
+            Result.success(items)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.LIST, path)
+            Result.failure(e)
+        }
+    }
+}

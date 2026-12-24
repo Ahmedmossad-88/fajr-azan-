@@ -1,0 +1,152 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Synced user preferences, Fajr calculation location, and streak counters.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "languageCode": { "type": "string", "enum": ["SYSTEM", "EN", "AR"] },
+        "calcMethod": { "type": "string", "description": "Fajr calculation method identifier." },
+        "latitude": { "type": "number", "description": "Latitude for offline Fajr calculation." },
+        "longitude": { "type": "number", "description": "Longitude for offline Fajr calculation." },
+        "cityName": { "type": "string", "description": "Selected city label." },
+        "currentStreak": { "type": "integer", "description": "Current daily wake-up streak." },
+        "bestStreak": { "type": "integer", "description": "Highest achieved wake-up streak." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "themeMode", "languageCode", "calcMethod", "latitude", "longitude", "cityName", "currentStreak", "bestStreak", "createdAt", "updatedAt"]
+    },
+    "AlarmRecord": {
+      "title": "Alarm",
+      "description": "Mission-locked fixed or Fajr/Sunrise-relative alarm configuration.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "mode": { "type": "string", "enum": ["FIXED", "FAJR", "SUNRISE", "DHUHR", "ASR", "MAGHRIB", "ISHA"] },
+        "hour": { "type": "integer" },
+        "minute": { "type": "integer" },
+        "offsetMinutes": { "type": "integer" },
+        "enabled": { "type": "boolean" },
+        "repeatDays": { "type": "array" },
+        "soundSource": { "type": "string", "enum": ["BUILTIN", "CATALOG", "FREESOUND", "DEVICE"] },
+        "soundId": { "type": "string" },
+        "soundTitle": { "type": "string" },
+        "soundUri": { "type": "string" },
+        "volumeRamp": { "type": "boolean" },
+        "volumeLock": { "type": "boolean" },
+        "snoozeLimit": { "type": "integer" },
+        "snoozeMinutes": { "type": "integer" },
+        "emergencyShutdownMinutes": { "type": "integer" },
+        "barcodeValue": { "type": "string" },
+        "missions": { "type": "array" },
+        "wallpaperPath": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label", "mode", "hour", "minute", "offsetMinutes", "enabled", "repeatDays", "soundSource", "soundId", "soundTitle", "soundUri", "volumeRamp", "volumeLock", "snoozeLimit", "snoozeMinutes", "emergencyShutdownMinutes", "barcodeValue", "missions", "createdAt", "updatedAt"]
+    },
+    "WakeLog": {
+      "title": "Wake Log",
+      "description": "Completed alarm dismissal record for streak and insights tracking.",
+      "type": "object",
+      "properties": {
+        "alarmLabel": { "type": "string" },
+        "scheduledTimeLabel": { "type": "string" },
+        "dismissDurationSeconds": { "type": "integer" },
+        "snoozeCount": { "type": "integer" },
+        "missionsSummary": { "type": "string" },
+        "usedEmergencyEscape": { "type": "boolean" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["alarmLabel", "scheduledTimeLabel", "dismissDurationSeconds", "snoozeCount", "missionsSummary", "usedEmergencyEscape", "completedAt"]
+    },
+    "FavoriteSound": {
+      "title": "Favorite Sound",
+      "description": "Saved favorite alarm tone metadata.",
+      "type": "object",
+      "properties": {
+        "soundId": { "type": "string" },
+        "soundSource": { "type": "string", "enum": ["BUILTIN", "CATALOG", "FREESOUND", "DEVICE"] },
+        "title": { "type": "string" },
+        "attribution": { "type": "string" },
+        "category": { "type": "string" },
+        "previewUrl": { "type": "string" },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["soundId", "soundSource", "title", "attribution", "category", "previewUrl", "savedAt"]
+    },
+    "CustomPhrase": {
+      "title": "Custom Phrase",
+      "description": "User-authored phrase for the Typing wake-up mission.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "language": { "type": "string", "enum": ["EN", "AR"] },
+        "category": { "type": "string", "enum": ["FAJR", "DISCIPLINE", "GRATITUDE"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["text", "language", "category", "createdAt"]
+    },
+    "WallpaperMeta": {
+      "title": "Wallpaper Metadata",
+      "description": "Prompt and aspect ratio history for locally stored AI dawn wallpapers.",
+      "type": "object",
+      "properties": {
+        "prompt": { "type": "string" },
+        "aspectRatio": { "type": "string" },
+        "localFileName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["prompt", "aspectRatio", "localFileName", "createdAt"]
+    },
+    "CatalogSound": {
+      "title": "Catalog Sound",
+      "description": "Curated royalty-free alarm sound metadata served read-only from Firestore.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "durationSeconds": { "type": "integer" },
+        "license": { "type": "string" },
+        "attribution": { "type": "string" },
+        "previewUrl": { "type": "string" },
+        "published": { "type": "boolean" }
+      },
+      "required": ["title", "category", "durationSeconds", "license", "attribution", "previewUrl", "published"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User preferences, Fajr coordinates, and wake-up streak summary."
+    },
+    "/users/{userId}/alarms/{alarmId}": {
+      "schema": { "$ref": "#/entities/AlarmRecord" },
+      "description": "User's alarm configurations synced to cloud and mirrored offline in Room."
+    },
+    "/users/{userId}/wake_logs/{logId}": {
+      "schema": { "$ref": "#/entities/WakeLog" },
+      "description": "Historical alarm dismissal events."
+    },
+    "/users/{userId}/favorite_sounds/{soundId}": {
+      "schema": { "$ref": "#/entities/FavoriteSound" },
+      "description": "User's bookmarked free alarm tones."
+    },
+    "/users/{userId}/phrases/{phraseId}": {
+      "schema": { "$ref": "#/entities/CustomPhrase" },
+      "description": "Custom motivational phrases for typing missions."
+    },
+    "/users/{userId}/wallpapers/{wallpaperId}": {
+      "schema": { "$ref": "#/entities/WallpaperMeta" },
+      "description": "Metadata for locally generated AI dawn wallpapers."
+    },
+    "/sound_catalog/{soundId}": {
+      "schema": { "$ref": "#/entities/CatalogSound" },
+      "description": "Shared published royalty-free alarm sound metadata catalog (read-only for clients)."
+    }
+  }
+}

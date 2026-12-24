@@ -1,0 +1,202 @@
+<resources>
+    <string name="app_name">منبه الفجر</string>
+
+    <!-- Navigation -->
+    <string name="nav_alarms">المنبهات</string>
+    <string name="nav_sounds">النغمات</string>
+    <string name="nav_studio">الاستوديو</string>
+    <string name="nav_insights">الإحصائيات</string>
+
+    <!-- Common -->
+    <string name="action_save">حفظ</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_edit">تعديل</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_done">تم</string>
+    <string name="action_close">إغلاق</string>
+    <string name="action_add_alarm">إضافة منبه</string>
+    <string name="action_preview">تجربة</string>
+    <string name="action_stop">إيقاف</string>
+    <string name="action_use_sound">اختيار</string>
+    <string name="action_grant">تفعيل</string>
+    <string name="status_granted">مفعّل</string>
+    <string name="status_needed">يحتاج تفعيل</string>
+
+    <!-- Guest & Auth -->
+    <string name="guest_mode_label">وضع الضيف (بدون إنترنت)</string>
+    <string name="guest_mode_banner_title">مزامنة سحابية وأدوات ذكية</string>
+    <string name="guest_mode_banner_body">المنبهات ومواقيت الفجر تعمل أوفلاين بالكامل. سجّل الدخول بجوجل للنسخ الاحتياطي وتفعيل استوديو الذكاء.</string>
+    <string name="action_sign_in_google">تسجيل الدخول بجوجل</string>
+    <string name="action_sign_out">تسجيل الخروج</string>
+    <string name="signed_in_as">متصل بحساب جوجل</string>
+
+    <!-- Alarms Home -->
+    <string name="next_alarm_label">المنبه القادم</string>
+    <string name="no_active_alarm">لا توجد منبهات مفعّلة</string>
+    <string name="fajr_today_label">الفجر اليوم</string>
+    <string name="sunrise_label">الشروق</string>
+    <string name="fajr_presets_title">منبهات الفجر السريعة</string>
+    <string name="preset_tahajjud">التهجد (-٤٥ د)</string>
+    <string name="preset_fajr">وقت الفجر (٠ د)</string>
+    <string name="preset_sunrise">الشروق (٠ د)</string>
+    <string name="empty_alarms_title">ابدأ روتين الفجر</string>
+    <string name="empty_alarms_body">اضغط + أو اختر أحد قوالب الفجر لإنشاء منبه بمهمة إيقاظ.</string>
+    <string name="alarm_mode_fixed">وقت ثابت</string>
+    <string name="alarm_mode_fajr">مرتبط بأذان الفجر</string>
+    <string name="alarm_mode_sunrise">مرتبط بالشروق</string>
+    <string name="alarm_offset_before">قبل %2$s بـ %1$d دقيقة</string>
+    <string name="alarm_offset_after">بعد %2$s بـ %1$d دقيقة</string>
+    <string name="alarm_offset_exact">على موعد %1$s تماماً</string>
+    <string name="volume_lock_label">قفل ارتفاع الصوت (منع الكتم)</string>
+    <string name="volume_ramp_label">رفع الصوت تدريجياً</string>
+    <string name="snooze_limit_label">عدد مرات الغفوة</string>
+    <string name="snooze_none">بدون غفوة</string>
+    <string name="alarm_label_hint">اسم المنبه (مثل: صلاة الفجر)</string>
+    <string name="missions_section_title">مهام إغلاق المنبه</string>
+    <string name="test_mission_action">تجربة المهمة</string>
+    <string name="reliability_check_title">فحص موثوقية المنبه</string>
+    <string name="reliability_check_subtitle">تأكد أن المنبه سيرن دائماً حتى مع وضع توفير البطارية.</string>
+
+    <!-- Days -->
+    <string name="day_mon">إث</string>
+    <string name="day_tue">ث</string>
+    <string name="day_wed">أر</string>
+    <string name="day_thu">خ</string>
+    <string name="day_fri">ج</string>
+    <string name="day_sat">س</string>
+    <string name="day_sun">أح</string>
+    <string name="every_day">يومياً</string>
+    <string name="once_label">مرة واحدة</string>
+
+    <!-- Missions -->
+    <string name="mission_math">رياضيات</string>
+    <string name="mission_shake">هزّ الهاتف</string>
+    <string name="mission_memory">الذاكرة</string>
+    <string name="mission_typing">كتابة</string>
+    <string name="mission_squat">سكوات</string>
+    <string name="mission_walk">مشي</string>
+    <string name="difficulty_easy">سهل</string>
+    <string name="difficulty_medium">متوسط</string>
+    <string name="difficulty_hard">صعب</string>
+    <string name="ringing_start_mission">ابدأ المهمة</string>
+    <string name="ringing_snooze">غفوة (متبقي %1$d)</string>
+    <string name="ringing_dismiss_unlocked">إغلاق المنبه</string>
+    <string name="mission_step_progress">مهمة %1$d من %2$d</string>
+    <string name="emergency_escape_label">الحساس لا يستجيب؟ مخرج الطوارئ</string>
+    <string name="emergency_escape_hold_hint">اضغط مطولاً ١٠ ثوانٍ لفتح مسائل الطوارئ</string>
+    <string name="emergency_escape_unlock_title">حل ٣ مسائل صعبة لإغلاق المنبه</string>
+    <string name="mission_math_instruction">حل المسألة %1$d من %2$d</string>
+    <string name="mission_shake_instruction">اهزّ الهاتف بقوة متواصلة</string>
+    <string name="mission_memory_watch">تذكّر الترتيب…</string>
+    <string name="mission_memory_repeat">اضغط المربعات بنفس الترتيب</string>
+    <string name="mission_typing_instruction">اكتب العبارة تماماً كما تظهر</string>
+    <string name="mission_squat_instruction">امسك الهاتف وأدِّ تمارين السكوات</string>
+    <string name="mission_walk_instruction">امشِ بخطوات متواصلة مع حمل الهاتف</string>
+
+    <!-- Sounds -->
+    <string name="sounds_tab_builtin">مدمجة</string>
+    <string name="sounds_tab_catalog">السحابة</string>
+    <string name="sounds_tab_freesound">Freesound</string>
+    <string name="sounds_tab_device">الجهاز</string>
+    <string name="sound_cached_offline">محفوظ أوفلاين</string>
+    <string name="sound_caching">جاري التحميل…</string>
+    <string name="sound_builtin_badge">أوفلاين</string>
+    <string name="sound_pick_audio">اختر ملف صوتي</string>
+    <string name="sound_pick_ringtone">اختر نغمة النظام</string>
+    <string name="freesound_search_hint">ابحث في نغمات Freesound…</string>
+    <string name="freesound_key_missing_title">مفتاح Freesound غير مضاف</string>
+    <string name="freesound_key_missing_body">أضف مفتاح FREESOUND_API_KEY المجاني في لوحة الأسرار للبحث المباشر. النغمات المدمجة وكتالوج السحابة واختيار ملفات الجهاز تعمل الآن فوراً.</string>
+    <string name="cloud_signin_required_body">سجّل الدخول بجوجل للوصول إلى كتالوج النغمات السحابي ومزامنة المفضلة بين أجهزتك.</string>
+
+    <!-- Studio AI -->
+    <string name="studio_tab_wallpaper">الخلفيات</string>
+    <string name="studio_tab_coach">مدرب الفجر</string>
+    <string name="studio_quota_badge">متبقي %1$d / %2$d اليوم</string>
+    <string name="studio_quota_exceeded">وصلت للحد اليومي. يتجدد غداً للحفاظ على استهلاك متوازن.</string>
+    <string name="studio_wallpaper_prompt_hint">صف خلفية هادئة لوقت الفجر…</string>
+    <string name="studio_generate_wallpaper">توليد الخلفية</string>
+    <string name="studio_generating_wallpaper">جاري توليد الصورة (قد يستغرق ٣٠–٦٠ ثانية)…</string>
+    <string name="studio_set_wallpaper">تعيين كخلفية للمنبه</string>
+    <string name="studio_local_only_note">تُحفظ الصور محلياً على هذا الجهاز فقط. تتم مزامنة وصف الصور والأبعاد عند تسجيل الدخول.</string>
+    <string name="studio_coach_hint">اسأل عن دورات النوم، الاستيقاظ للفجر، أو التغلب على الغفوة…</string>
+    <string name="studio_coach_send">إرسال للمدرب</string>
+    <string name="studio_signin_prompt">سجّل الدخول بجوجل لاستخدام مولد الخلفيات ومدرب النوم الذكي.</string>
+
+    <!-- Insights & Settings -->
+    <string name="insights_streak_label">سلسلة الاستيقاظ</string>
+    <string name="insights_days_suffix">أيام</string>
+    <string name="insights_best_streak">أطول سلسلة</string>
+    <string name="insights_avg_dismiss">متوسط الإغلاق</string>
+    <string name="insights_total_wakes">مرات الاستيقاظ</string>
+    <string name="insights_recent_logs">سجل الاستيقاظ الأخير</string>
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_fajr_location">موقع وطريقة حساب الفجر</string>
+    <string name="settings_detect_location">تحديد الموقع تلقائياً</string>
+    <string name="settings_theme_title">المظهر</string>
+    <string name="theme_system">النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="settings_language_title">اللغة</string>
+    <string name="lang_system">النظام</string>
+    <string name="lang_english">English</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="settings_phrases_title">عبارات الكتابة المخصصة</string>
+    <string name="settings_phrases_hint">أضف عبارة صباحية…</string>
+
+    <!-- Permissions -->
+    <string name="perm_notifications_title">الإشعارات</string>
+    <string name="perm_notifications_desc">مطلوبة لإظهار شاشة المنبه النشط والتحكم فيه.</string>
+    <string name="perm_exact_alarm_title">المنبه الدقيق</string>
+    <string name="perm_exact_alarm_desc">يضمن رنين المنبه في نفس الدقيقة تماماً.</string>
+    <string name="perm_battery_title">استثناء توفير البطارية</string>
+    <string name="perm_battery_desc">ضروري جداً على هواتف شاومي وريلمي وسامسونج وهواوي حتى لا يوقف النظام المنبه.</string>
+    <string name="perm_fullscreen_title">عرض المنبه ملء الشاشة</string>
+    <string name="perm_fullscreen_desc">يسمح بظهور مهام الإيقاظ فوق شاشة القفل.</string>
+    <string name="perm_activity_title">حساس النشاط والمشي</string>
+    <string name="perm_activity_desc">لتشغيل مهمة عداد الخطوات بدقة عبر الحساس المدمج.</string>
+    <string name="perm_camera_desc">إذن الكاميرا يُستخدم محلياً فقط لمسح الباركود أو رمز QR عند الاستيقاظ.</string>
+    <string name="oem_battery_tip">نصيحة: على شاومي وريلمي وسامسونج فعّل أيضاً التشغيل التلقائي ووضع البطارية غير المقيّد من إعدادات التطبيق.</string>
+
+    <!-- Barcode & Timed Emergency Shut Down -->
+    <string name="mission_barcode">باركود</string>
+    <string name="mission_barcode_any_instruction">امسح أي باركود أو رمز QR لإثبات استيقاظك</string>
+    <string name="mission_barcode_match_instruction">امسح الباركود المسجّل لإغلاق المنبه</string>
+    <string name="barcode_target_hint">رمز باركود / QR اختياري</string>
+    <string name="barcode_scan_to_set">امسح للتسجيل</string>
+    <string name="emergency_shutdown_timer_label">تأخير الإغلاق الطارئ</string>
+    <string name="emergency_shutdown_5m">٥ دقائق</string>
+    <string name="emergency_shutdown_10m">١٠ دقائق</string>
+    <string name="emergency_shutdown_countdown">الإغلاق الطارئ يُفتح بعد %1$s</string>
+    <string name="emergency_shutdown_ready">تم فتح الإغلاق الطارئ</string>
+    <string name="emergency_shutdown_phrase_hint">اكتب عبارة الطوارئ لإغلاق المنبه فوراً في حال التعليق</string>
+    <string name="emergency_shutdown_phrase">أوقف المنبه الآن للطوارئ</string>
+    <string name="emergency_shutdown_button">إغلاق طارئ للمنبه</string>
+    <string name="online_free_sounds_search_hint">ابحث في قاعدة النغمات المجانية أونلاين…</string>
+    <string name="online_free_sounds_btn">بحث</string>
+    <string name="sound_download_offline">تحميل</string>
+
+    <!-- 5 Prayers & Timer -->
+    <string name="nav_timer">المؤقت</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="prayer_fajr">الفجر</string>
+    <string name="prayer_sunrise">الشروق</string>
+    <string name="prayer_dhuhr">الظهر</string>
+    <string name="prayer_asr">العصر</string>
+    <string name="prayer_maghrib">المغرب</string>
+    <string name="prayer_isha">العشاء</string>
+    <string name="next_prayer_label">الصلاة القادمة</string>
+    <string name="prayer_source_api">تحديث مباشر</string>
+    <string name="prayer_source_offline">حساب أوفلاين</string>
+    <string name="preset_normal_9am">منبه ٩:٠٠ ص</string>
+    <string name="preset_normal_custom">وقت مخصص</string>
+    <string name="timer_title">المؤقت</string>
+    <string name="timer_start">ابدأ</string>
+    <string name="timer_pause">إيقاف مؤقت</string>
+    <string name="timer_reset">إعادة</string>
+    <string name="timer_ringing_stop">إيقاف المؤقت</string>
+    <string name="timer_ringing_title">انتهى الوقت!</string>
+    <string name="timer_presets_title">مؤقتات سريعة</string>
+    <string name="timer_sound_label">نغمة التنبيه</string>
+    <string name="sounds_tab_online_free">مجاني أونلاين</string>
+</resources>

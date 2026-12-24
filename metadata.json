@@ -1,0 +1,6 @@
+{
+  "name": "Fajr Alarm",
+  "description": "Mission-based alarm clock with automatic offline Fajr prayer times, 6 wake-up challenges, free sound caching, Arabic/English RTL, cloud sync, and AI morning tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
